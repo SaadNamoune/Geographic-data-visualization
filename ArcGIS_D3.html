@@ -1,0 +1,3256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Algerian Wilayas Dashboard | ArcGIS + D3.js</title>
+  <link rel="icon" href="data:,">
+
+  <link rel="stylesheet"
+        href="https://js.arcgis.com/5.2/@arcgis/core/assets/esri/themes/light/main.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+
+  <style>
+    :root {
+      --page: #f2f4f8;
+      --surface: #ffffff;
+      --ink: #101828;
+      --ink-2: #475467;
+      --muted: #667085;
+      --title: #0f2a44;
+      --hairline: #e4e7ec;
+      --grid: #edf0f4;
+      --axis: #b9c1cc;
+      --brand: #0b6e79;
+      --brand-soft: #e3f3f4;
+      --select: #101828;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px rgba(16, 24, 40, 0.06);
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--page);
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px 32px;
+      padding: 26px 32px 28px;
+      color: #ffffff;
+      background:
+        radial-gradient(1200px 300px at 85% -40%, rgba(143, 211, 217, 0.28), transparent 70%),
+        linear-gradient(120deg, #0c2740 0%, #123f5d 58%, #0b6e79 100%);
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: #93d6dc;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 34px);
+      letter-spacing: -0.015em;
+    }
+
+    .subtitle {
+      max-width: 680px;
+      margin: 8px 0 0;
+      color: #cbd8e4;
+      font-size: 14.5px;
+      line-height: 1.5;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .control {
+      display: grid;
+      gap: 6px;
+      min-width: 220px;
+      color: #cbd8e4;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    select {
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--ink);
+      font: 600 14px var(--font);
+      cursor: pointer;
+    }
+
+    .button {
+      padding: 10px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font: 700 13.5px var(--font);
+      cursor: pointer;
+      transition: background 150ms ease;
+    }
+
+    .button:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .button-accent {
+      border-color: #93d6dc;
+      background: #93d6dc;
+      color: #0c2740;
+    }
+
+    .button-accent:hover {
+      background: #b5e5e9;
+    }
+
+    .button-accent[aria-pressed="true"] {
+      border-color: #ffffff;
+      background: #ffffff;
+    }
+
+    .control-search {
+      min-width: 190px;
+    }
+
+    .control-search input {
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--ink);
+      font: 600 14px var(--font);
+    }
+
+    .shortcuts {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .control-search input:focus-visible,
+    select:focus-visible,
+    .button:focus-visible {
+      outline: 3px solid #93d6dc;
+      outline-offset: 2px;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: 18px;
+      padding: 20px;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px 8px;
+    }
+
+    .panel-heading h2 {
+      margin: 0;
+      color: var(--title);
+      font-size: 17.5px;
+      letter-spacing: -0.005em;
+    }
+
+    .panel-heading p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .task-tag {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      vertical-align: 3px;
+    }
+
+    .map-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 20px;
+      padding: 6px 18px 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .switch,
+    .range,
+    .check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-2);
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    .switch-track {
+      position: relative;
+      flex: none;
+      width: 32px;
+      height: 18px;
+      border-radius: 9px;
+      background: #cfd5dd;
+      transition: background 180ms ease;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.25);
+      transition: transform 180ms ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--brand);
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(14px);
+    }
+
+    .switch input:focus-visible + .switch-track,
+    .range input:focus-visible,
+    .check input:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .range input {
+      width: 92px;
+      accent-color: var(--brand);
+    }
+
+    .range output {
+      min-width: 42px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .range.is-disabled {
+      opacity: 0.45;
+    }
+
+    .check input {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: var(--brand);
+    }
+
+    kbd {
+      padding: 0 5px;
+      border: 1px solid #d0d5dd;
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: #f9fafb;
+      color: var(--ink-2);
+      font: 700 10.5px ui-monospace, Consolas, monospace;
+    }
+
+    .map-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 540px;
+      overflow: hidden;
+    }
+
+    #lensSource {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 900px;
+      height: 900px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #viewDiv {
+      position: absolute;
+      inset: 0;
+    }
+
+    #lensCanvas,
+    #mapOverlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #lensCanvas {
+      visibility: hidden;
+    }
+
+    #mapOverlay {
+      overflow: hidden;
+    }
+
+    .map-legend {
+      position: absolute;
+      left: 12px;
+      bottom: 30px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 300px;
+      padding: 10px 12px;
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow);
+      color: var(--ink-2);
+      font-size: 11.5px;
+      line-height: 1.4;
+      pointer-events: none;
+    }
+
+    .map-legend svg {
+      flex: none;
+    }
+
+    .map-legend strong {
+      color: var(--ink);
+    }
+
+    .map-message {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      background: rgba(242, 244, 248, 0.92);
+      color: var(--ink-2);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .mini-chart {
+      pointer-events: auto;
+      cursor: pointer;
+      transition: opacity 250ms ease;
+    }
+
+    .mini-chart .card {
+      fill: rgba(255, 255, 255, 0.95);
+      stroke: rgba(16, 24, 40, 0.3);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+      filter: drop-shadow(0 1px 1.5px rgba(16, 24, 40, 0.28));
+    }
+
+    .mini-chart .stem,
+    .mini-chart .mbase {
+      stroke: rgba(16, 24, 40, 0.5);
+      stroke-width: 1.2;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .mini-chart .mbar {
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+      fill-opacity: 0.28;
+      transition: fill-opacity 350ms ease;
+    }
+
+    .mini-chart .mbar.is-active {
+      fill-opacity: 1;
+    }
+
+    .mini-chart text {
+      display: none;
+      font-family: var(--font);
+      pointer-events: none;
+      text-anchor: middle;
+    }
+
+    .mini-chart.labelled text {
+      display: inline;
+    }
+
+    .mini-chart .mname {
+      fill: var(--ink);
+      font-size: 8px;
+      font-weight: 750;
+      paint-order: stroke;
+      stroke: #ffffff;
+      stroke-width: 2.4px;
+      stroke-linejoin: round;
+    }
+
+    .mini-chart .mletter {
+      fill: var(--muted);
+      font-size: 6px;
+      font-weight: 700;
+    }
+
+    .mini-chart .mvalue {
+      fill: var(--ink);
+      font-size: 5.4px;
+      font-weight: 700;
+    }
+
+    .mini-chart.is-selected .card {
+      stroke: var(--select);
+      stroke-width: 2.5;
+    }
+
+    .mini-chart.is-dimmed {
+      opacity: 0.42;
+    }
+
+    .leader {
+      stroke: rgba(16, 24, 40, 0.65);
+      stroke-width: 1.2;
+      stroke-dasharray: 3 2;
+    }
+
+    .leader-dot {
+      fill: #ffffff;
+      stroke: rgba(16, 24, 40, 0.65);
+      stroke-width: 1.2;
+    }
+
+    .chart-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 4px 18px 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .chart-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--ink-2);
+      font: 650 12.5px var(--font);
+      cursor: pointer;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .chart-tab svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .chart-tab:hover {
+      border-color: #c8d0da;
+      color: var(--ink);
+    }
+
+    .chart-tab[aria-selected="true"] {
+      border-color: var(--title);
+      background: var(--title);
+      color: #ffffff;
+    }
+
+    .chart-tab:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .chart-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+      padding: 10px 18px 0;
+    }
+
+    .chart-toolbar {
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      flex: none;
+      overflow: hidden;
+      border: 1px solid var(--hairline);
+      border-radius: 9px;
+    }
+
+    .segmented button {
+      padding: 6px 10px;
+      border: 0;
+      background: #ffffff;
+      color: var(--ink-2);
+      font: 650 12px var(--font);
+      cursor: pointer;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .segmented button + button {
+      border-left: 1px solid var(--hairline);
+    }
+
+    .segmented button:hover {
+      color: var(--ink);
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: var(--brand);
+      color: #ffffff;
+    }
+
+    .segmented button:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: -2px;
+    }
+
+    .chart-tab-compare {
+      border-color: #93d6dc;
+    }
+
+    .compare-slots {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 8px 6px;
+    }
+
+    .slot {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 52px;
+      padding: 8px 12px;
+      border: 2px dashed #c8d0da;
+      border-radius: 12px;
+      background: #fafbfc;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+    }
+
+    .slot.is-filled {
+      border-style: solid;
+      background: #ffffff;
+      color: var(--ink);
+      font-weight: 750;
+    }
+
+    .slot.is-over,
+    .slot:focus-visible {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      transform: scale(1.02);
+    }
+
+    .slot-letter {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--title);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .slot-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .icon-button {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--hairline);
+      border-radius: 50%;
+      background: #ffffff;
+      color: var(--ink-2);
+      font: 700 15px var(--font);
+      cursor: pointer;
+    }
+
+    .icon-button:hover {
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+
+    .compare-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 4px 8px 2px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--ink);
+      font: 650 12px var(--font);
+      cursor: grab;
+      user-select: none;
+      transition: opacity 200ms ease, border-color 150ms ease;
+    }
+
+    .chip:hover {
+      border-color: #98a2b3;
+    }
+
+    .chip.is-used {
+      opacity: 0.4;
+    }
+
+    .chip.is-dragging {
+      opacity: 0.3;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      z-index: 2000;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--title);
+      box-shadow: 0 10px 30px rgba(16, 24, 40, 0.3);
+      color: #ffffff;
+      font: 750 13px var(--font);
+      pointer-events: none;
+      transform: translate(-50%, -130%) rotate(-3deg);
+    }
+
+    .compare-facts {
+      display: grid;
+      gap: 5px;
+      margin: 0;
+      padding: 0 10px 4px 28px;
+      color: var(--ink-2);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .compare-facts strong {
+      color: var(--ink);
+    }
+
+    .butterfly-value {
+      fill: var(--ink-2);
+      font-family: var(--font);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .butterfly-value.is-winner {
+      fill: var(--ink);
+      font-weight: 800;
+    }
+
+    .butterfly-label {
+      fill: var(--ink);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .mini-button {
+      padding: 3px 9px;
+      border: 1px solid var(--brand);
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--brand);
+      font: 700 12px var(--font);
+      cursor: pointer;
+    }
+
+    .mini-button:hover {
+      background: var(--brand-soft);
+    }
+
+    .mini-chart .compare-badge circle {
+      fill: var(--title);
+      stroke: #ffffff;
+      stroke-width: 1.5;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .mini-chart .compare-badge text {
+      display: inline;
+      fill: #ffffff;
+      font-size: 8px;
+      font-weight: 800;
+    }
+
+    .bubble-circle {
+      stroke: #ffffff;
+      stroke-width: 2px;
+      cursor: grab;
+    }
+
+    .bubble-circle:active {
+      cursor: grabbing;
+    }
+
+    .chart-question {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .chart-question strong {
+      color: var(--title);
+    }
+
+    .chart-stage {
+      flex: 1;
+      padding: 0 10px;
+    }
+
+    .chart-view[hidden] {
+      display: none;
+    }
+
+    .chart-view:not([hidden]) {
+      animation: chart-in 380ms ease both;
+    }
+
+    @keyframes chart-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .chart-view svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .axis .domain,
+    .axis line {
+      stroke: var(--axis);
+    }
+
+    .axis text {
+      fill: var(--ink-2);
+      font-family: var(--font);
+      font-size: 11.5px;
+    }
+
+    .axis-x .tick {
+      cursor: pointer;
+    }
+
+    .axis-x .tick.is-selected text {
+      fill: var(--ink);
+      font-weight: 800;
+    }
+
+    .grid line {
+      stroke: var(--grid);
+    }
+
+    .grid .domain {
+      display: none;
+    }
+
+    .axis-label {
+      fill: var(--ink-2);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .chart-text {
+      fill: var(--ink-2);
+      font-family: var(--font);
+      font-size: 12px;
+    }
+
+    .chart-text.strong {
+      fill: var(--ink);
+      font-weight: 700;
+    }
+
+    .reference-line {
+      stroke: #98a2b3;
+      stroke-width: 1.2;
+      stroke-dasharray: 4 4;
+    }
+
+    .zero-line {
+      stroke: #667085;
+      stroke-width: 1.4;
+    }
+
+    .mark {
+      cursor: pointer;
+      outline: none;
+      transition: opacity 250ms ease, filter 150ms ease;
+    }
+
+    .mark:hover {
+      filter: brightness(0.9) saturate(1.15);
+    }
+
+    .chart-stage .is-dimmed {
+      opacity: 0.22;
+    }
+
+    .chart-stage .mark.is-selected,
+    .chart-stage .slice-group.is-selected .slice,
+    .chart-stage .mark:focus-visible {
+      stroke: var(--select);
+      stroke-width: 2.5px;
+    }
+
+    .scatter-dot {
+      stroke: #ffffff;
+      stroke-width: 1.5px;
+    }
+
+    .pc-line {
+      fill: none;
+      stroke-width: 2.6px;
+      stroke-linejoin: round;
+      opacity: 0.9;
+      pointer-events: none;
+      transition: opacity 250ms ease, stroke-width 200ms ease;
+    }
+
+    .pc-line.is-selected {
+      stroke-width: 5px;
+      opacity: 1;
+    }
+
+    .pc-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 12px;
+      cursor: pointer;
+    }
+
+    .chart-stage .pc-hit.is-selected {
+      stroke: transparent;
+    }
+
+    .pc-hit:hover + .pc-line {
+      stroke-width: 4px;
+    }
+
+    .value-label {
+      fill: var(--ink);
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 800;
+      paint-order: stroke;
+      stroke: #ffffff;
+      stroke-width: 3px;
+    }
+
+    .slice-label {
+      font-family: var(--font);
+      font-size: 11.5px;
+      font-weight: 750;
+      pointer-events: none;
+    }
+
+    .direct-label {
+      fill: var(--ink);
+      font-family: var(--font);
+      font-size: 11.5px;
+      font-weight: 650;
+      paint-order: stroke;
+      stroke: #ffffff;
+      stroke-width: 3px;
+      pointer-events: none;
+    }
+
+    .legend-head {
+      fill: var(--muted);
+      font-family: var(--font);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .legend-row .hit {
+      fill: transparent;
+    }
+
+    .legend-row:hover .hit,
+    .legend-row:focus-visible .hit {
+      fill: #f2f4f7;
+    }
+
+    .legend-row.is-selected .hit {
+      fill: #e9eef5;
+    }
+
+    .legend-row text,
+    .legend-total text {
+      fill: var(--ink-2);
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legend-row .name {
+      fill: var(--ink);
+      font-weight: 650;
+    }
+
+    .legend-row.is-selected text {
+      fill: var(--ink);
+      font-weight: 800;
+    }
+
+    .chart-stage .legend-row.is-selected {
+      stroke: none;
+    }
+
+    .legend-total text {
+      font-weight: 700;
+    }
+
+    .legend-rule {
+      stroke: var(--hairline);
+    }
+
+    .selection-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 10px;
+      margin: 8px 18px 16px;
+      padding: 11px 13px;
+      border-left: 4px solid var(--axis);
+      border-radius: 8px;
+      background: #f5f7fa;
+      color: var(--ink-2);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .selection-info strong {
+      color: var(--ink);
+    }
+
+    .selection-info .hint {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .table-scroll {
+      max-height: 430px;
+      overflow: auto;
+      padding: 6px 8px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      padding: 10px 10px;
+      border-top: 1px solid var(--hairline);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      border-top: 0;
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      outline: none;
+      transition: background 150ms ease, opacity 250ms ease;
+    }
+
+    tbody tr:hover,
+    tbody tr:focus-visible {
+      background: #f6f8fb;
+    }
+
+    tbody tr.is-selected {
+      background: #e9eef5;
+      font-weight: 750;
+    }
+
+    .chart-stage tbody tr.is-dimmed {
+      opacity: 0.5;
+    }
+
+    .swatch {
+      display: inline-block;
+      flex: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      vertical-align: -1px;
+    }
+
+    .tag {
+      margin-left: 7px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .share-bar {
+      display: inline-block;
+      width: 70px;
+      height: 8px;
+      margin-right: 8px;
+      overflow: hidden;
+      border-radius: 4px;
+      background: #eef1f5;
+    }
+
+    .share-bar i {
+      display: block;
+      height: 100%;
+      border-radius: 4px;
+    }
+
+    .tooltip {
+      position: fixed;
+      z-index: 1000;
+      min-width: 200px;
+      padding: 10px 12px;
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 10px 30px rgba(16, 24, 40, 0.16);
+      color: var(--ink-2);
+      font-size: 12.5px;
+      pointer-events: none;
+    }
+
+    .tooltip[hidden] {
+      display: none;
+    }
+
+    .tt-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .tt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 2px 0;
+    }
+
+    .tt-row b {
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tt-row.is-current span {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    footer {
+      padding: 0 24px 24px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    @media (max-width: 1100px) {
+      .dashboard {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .map-wrap {
+        min-height: 500px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-header {
+        padding: 22px 18px;
+      }
+
+      .control {
+        min-width: 0;
+        width: 100%;
+      }
+
+      .map-wrap {
+        min-height: 440px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Geographic data visualization · ArcGIS Maps SDK + D3.js</p>
+      <h1>Algerian Wilayas Dashboard</h1>
+      <p class="subtitle">
+        One map with a fisheye lens, one chart area with eight views. Select a wilaya
+        anywhere and the whole dashboard follows; drag two into Compare to put them face to face.
+      </p>
+    </div>
+
+    <div class="controls">
+      <label class="control control-search" for="searchInput">
+        <span>FIND A WILAYA</span>
+        <input id="searchInput" type="search" list="wilayaList" placeholder="Type a name…" autocomplete="off">
+        <datalist id="wilayaList"></datalist>
+      </label>
+      <label class="control" for="metricSelect">
+        <span>INDICATOR</span>
+        <select id="metricSelect">
+          <option value="population">Population (millions)</option>
+          <option value="unemployment">Unemployment (%)</option>
+        </select>
+      </label>
+      <button id="tourButton" class="button button-accent" type="button" aria-pressed="false"
+              title="Fly over the wilayas from west to east">▶ Tour</button>
+      <button id="resetButton" class="button" type="button">Reset view</button>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <section class="panel panel-map">
+      <div class="panel-heading">
+        <div>
+          <h2>Map <span class="task-tag">TASKS 2 · 5 · 6</span></h2>
+          <p>Move the pointer over the map: the fisheye lens zooms into the map itself
+             (streets, names, markers and bar charts) while the rest stays in context.</p>
+        </div>
+      </div>
+
+      <div class="map-tools" role="group" aria-label="Map options">
+        <label class="switch">
+          <input type="checkbox" id="toggleFisheye" checked>
+          <span class="switch-track"></span>
+          <span>Fisheye lens <kbd>F</kbd></span>
+        </label>
+        <label class="range" id="radiusControl">
+          <span>Radius</span>
+          <input type="range" id="lensRadius" min="100" max="230" step="10" value="160">
+          <output id="lensRadiusOut" for="lensRadius">160 px</output>
+        </label>
+        <label class="range" id="magnificationControl">
+          <span>Zoom</span>
+          <input type="range" id="lensMagnification" min="2" max="8" step="0.5" value="4">
+          <output id="lensMagnificationOut" for="lensMagnification">×4.0</output>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="toggleCharts" checked>
+          <span class="switch-track"></span>
+          <span>Bar charts on map</span>
+        </label>
+      </div>
+
+      <div class="map-wrap" id="mapWrap">
+        <div id="lensSource" aria-hidden="true"></div>
+        <div id="viewDiv"></div>
+        <canvas id="lensCanvas" aria-hidden="true"></canvas>
+        <svg id="mapOverlay" aria-hidden="true"></svg>
+        <div class="map-legend" id="mapLegend">
+          <svg width="34" height="44" viewBox="-17 -60 34 44" aria-hidden="true">
+            <rect x="-13" y="-59" width="26" height="40" rx="4" fill="#fff" stroke="rgba(16,24,40,.3)"></rect>
+            <rect x="-11" y="-47" width="9" height="22" fill="#257de0" stroke="#257de0"></rect>
+            <rect x="2" y="-40" width="9" height="15" fill="#257de0" fill-opacity=".28" stroke="#257de0"></rect>
+            <line x1="-12" x2="12" y1="-25" y2="-25" stroke="rgba(16,24,40,.5)"></line>
+            <text x="-6.5" y="-19" font-size="6" font-weight="700" text-anchor="middle" fill="#667085">P</text>
+            <text x="6.5" y="-19" font-size="6" font-weight="700" text-anchor="middle" fill="#667085">U</text>
+          </svg>
+          <span><strong>One bar chart per wilaya.</strong> P = population, U = unemployment,
+            each scaled to the highest value of its indicator. The solid bar is the
+            indicator chosen above.</span>
+        </div>
+        <div class="map-message" id="mapMessage"></div>
+      </div>
+    </section>
+
+    <section class="panel panel-charts">
+      <div class="panel-heading">
+        <div>
+          <h2>Statistics <span class="task-tag">TASKS 3 · 4 · 5</span></h2>
+          <p>Choose a view. Each one answers a different question about the same wilayas.</p>
+        </div>
+      </div>
+
+      <div class="chart-tabs" role="tablist" aria-label="Chart type">
+        <button class="chart-tab" role="tab" data-view="bar" aria-selected="true">
+          <svg viewBox="0 0 16 16"><path d="M2 14h12M4 12V7M8 12V3M12 12V9"/></svg>Bars
+        </button>
+        <button class="chart-tab" role="tab" data-view="pie" aria-selected="false">
+          <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2v6l5 3"/></svg>Pie
+        </button>
+        <button class="chart-tab" role="tab" data-view="bubble" aria-selected="false">
+          <svg viewBox="0 0 16 16"><path d="M2 2v12h12"/><circle cx="6" cy="9" r="1.6"/><circle cx="10.5" cy="5.5" r="2.6"/></svg>Bubbles
+        </button>
+        <button class="chart-tab" role="tab" data-view="treemap" aria-selected="false">
+          <svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M9 2v12M9 8h5M2 10h7"/></svg>Treemap
+        </button>
+        <button class="chart-tab" role="tab" data-view="deviation" aria-selected="false">
+          <svg viewBox="0 0 16 16"><path d="M8 2v12M8 4h5M8 7H4M8 10h3M8 13H5"/></svg>Gap to mean
+        </button>
+        <button class="chart-tab" role="tab" data-view="parallel" aria-selected="false">
+          <svg viewBox="0 0 16 16"><path d="M2 2v12M6 2v12M10 2v12M14 2v12M2 5l4 6 4-4 4 5"/></svg>Parallel coordinates
+        </button>
+        <button class="chart-tab" role="tab" data-view="table" aria-selected="false">
+          <svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 7h12M2 10h12M6 3v10"/></svg>Table
+        </button>
+        <button class="chart-tab chart-tab-compare" role="tab" data-view="compare" aria-selected="false">
+          <svg viewBox="0 0 16 16"><path d="M2 5h9l-2.5-2.5M14 11H5l2.5 2.5"/></svg>Compare
+        </button>
+      </div>
+
+      <div class="chart-toolbar">
+        <p class="chart-question" id="chartQuestion"></p>
+        <label class="check" id="sortControl"><input type="checkbox" id="sortBars"> Sort</label>
+        <div class="segmented" id="bubbleModes" role="group" aria-label="Group the bubbles">
+          <button type="button" data-mode="all" aria-pressed="true">All</button>
+          <button type="button" data-mode="region" aria-pressed="false">By region</button>
+          <button type="button" data-mode="level" aria-pressed="false">By unemployment</button>
+          <button type="button" data-mode="map" aria-pressed="false">On the map</button>
+        </div>
+      </div>
+
+      <div class="chart-stage" id="chartStage">
+        <div class="chart-view" data-view="bar" id="chart"></div>
+        <div class="chart-view" data-view="pie" id="pieChart" hidden></div>
+        <div class="chart-view" data-view="bubble" id="bubbleChart" hidden></div>
+        <div class="chart-view" data-view="treemap" id="treemapChart" hidden></div>
+        <div class="chart-view" data-view="deviation" id="deviationChart" hidden></div>
+        <div class="chart-view" data-view="parallel" id="parallelChart" hidden></div>
+        <div class="chart-view" data-view="table" id="tableView" hidden>
+          <div class="table-scroll">
+            <table id="dataTable">
+              <thead>
+                <tr>
+                  <th>Wilaya</th>
+                  <th class="num">Longitude</th>
+                  <th class="num">Latitude</th>
+                  <th class="num">Population (M)</th>
+                  <th class="num">Unemployment (%)</th>
+                  <th>Share of population</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="chart-view" data-view="compare" id="compareView" hidden>
+          <div class="compare-slots">
+            <div class="slot" data-slot="0" role="button" tabindex="0" aria-label="Slot A: drop a wilaya here">
+              <span class="slot-letter">A</span><span class="slot-name">Drop a wilaya here</span>
+            </div>
+            <button type="button" class="icon-button" id="swapCompare" title="Swap A and B" aria-label="Swap A and B">⇄</button>
+            <div class="slot" data-slot="1" role="button" tabindex="0" aria-label="Slot B: drop a wilaya here">
+              <span class="slot-letter">B</span><span class="slot-name">Drop a wilaya here</span>
+            </div>
+            <button type="button" class="icon-button" id="clearCompare" title="Clear the comparison" aria-label="Clear the comparison">✕</button>
+          </div>
+          <div class="compare-chips" id="compareChips" aria-label="Wilayas: drag one into A or B, or click it"></div>
+          <div id="compareChart"></div>
+          <ul class="compare-facts" id="compareFacts"></ul>
+        </div>
+      </div>
+
+      <p id="selectionInfo" class="selection-info" aria-live="polite">Selected wilaya: none</p>
+    </section>
+  </main>
+
+  <footer>
+    Teaching dataset only. Population and unemployment values are illustrative, not official
+    statistics; this includes Blida, added for task 1. Coordinates are approximate city-centre
+    locations. Basemap © Esri and its data partners.
+  </footer>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <script type="module">
+    import EsriMap from "https://js.arcgis.com/5.2/@arcgis/core/Map.js";
+    import MapView from "https://js.arcgis.com/5.2/@arcgis/core/views/MapView.js";
+    import GraphicsLayer from "https://js.arcgis.com/5.2/@arcgis/core/layers/GraphicsLayer.js";
+    import Graphic from "https://js.arcgis.com/5.2/@arcgis/core/Graphic.js";
+    import Point from "https://js.arcgis.com/5.2/@arcgis/core/geometry/Point.js";
+    import SimpleMarkerSymbol from "https://js.arcgis.com/5.2/@arcgis/core/symbols/SimpleMarkerSymbol.js";
+    import Polyline from "https://js.arcgis.com/5.2/@arcgis/core/geometry/Polyline.js";
+    import SimpleLineSymbol from "https://js.arcgis.com/5.2/@arcgis/core/symbols/SimpleLineSymbol.js";
+    import TextSymbol from "https://js.arcgis.com/5.2/@arcgis/core/symbols/TextSymbol.js";
+    import * as reactiveUtils from "https://js.arcgis.com/5.2/@arcgis/core/core/reactiveUtils.js";
+
+    const d3 = window.d3;
+
+    const nativeGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, attributes) {
+      if (type === "webgl" || type === "webgl2" || type === "experimental-webgl") {
+        attributes = Object.assign({}, attributes, { preserveDrawingBuffer: true });
+      }
+      return nativeGetContext.call(this, type, attributes);
+    };
+
+    const data = [
+      { wilaya: "Algiers",     longitude:  3.0588, latitude: 36.7538, population: 3.00, unemployment: 11.0 },
+      { wilaya: "Oran",        longitude: -0.6417, latitude: 35.6971, population: 1.60, unemployment: 12.5 },
+      { wilaya: "Constantine", longitude:  6.6147, latitude: 36.3650, population: 0.95, unemployment: 13.0 },
+      { wilaya: "Annaba",      longitude:  7.7667, latitude: 36.9000, population: 0.65, unemployment: 10.5 },
+      { wilaya: "Tlemcen",     longitude: -1.3167, latitude: 34.8828, population: 0.75, unemployment: 14.0 },
+      { wilaya: "Bejaia",      longitude:  5.0667, latitude: 36.7500, population: 0.90, unemployment:  9.5 },
+      { wilaya: "Setif",       longitude:  5.4000, latitude: 36.1900, population: 1.00, unemployment: 12.0 },
+      { wilaya: "Ghardaia",    longitude:  3.6736, latitude: 32.4902, population: 0.45, unemployment:  8.5 },
+
+      { wilaya: "Blida",       longitude:  2.8277, latitude: 36.4700, population: 1.10, unemployment: 10.0 }
+    ];
+
+    const NEW_WILAYAS = new Set(["Blida"]);
+    const byName = new Map(data.map(d => [d.wilaya, d]));
+    const totalPopulation = d3.sum(data, d => d.population);
+    const maxPopulation = d3.max(data, d => d.population);
+    const maxUnemployment = d3.max(data, d => d.unemployment);
+
+    const METRICS = {
+      population: {
+        title: "Population by wilaya",
+        axis: "Population (millions)",
+        label: "Population",
+        format: v => `${d3.format(".2f")(v)} M`,
+        formatGap: v => `${d3.format("+.2f")(v)} M`,
+        gapAxis: "Difference from the mean (millions)"
+      },
+      unemployment: {
+        title: "Unemployment rate by wilaya",
+        axis: "Unemployment rate (%)",
+        label: "Unemployment",
+        format: v => `${d3.format(".1f")(v)}%`,
+        formatGap: v => `${d3.format("+.1f")(v)} pts`,
+        gapAxis: "Difference from the mean (percentage points)"
+      }
+    };
+    const formatShare = d3.format(".1%");
+
+    const PALETTE = [
+      "#008a17",
+      "#00b894",
+      "#8c564b",
+      "#257de0",
+      "#f47230",
+      "#6a4ce2",
+      "#f2a600",
+      "#ee7fac",
+      "#ec4647"
+    ];
+
+    if (data.length > PALETTE.length) {
+      console.warn("More wilayas than palette colours: add colours to PALETTE.");
+    }
+
+    const color = d3.scaleOrdinal()
+      .domain(data.map(d => d.wilaya))
+      .range(PALETTE);
+
+    const inkOn = name => (color(name) === "#f2a600" ? "#0b0b0b" : "#ffffff");
+
+    let selectedWilaya = null;
+    let currentMetric = "population";
+    let currentView = "bar";
+    let sortBars = false;
+    let showMiniCharts = true;
+
+    const lens = {
+      enabled: true,
+      radius: 160,
+      magnification: 4,
+      pointer: null,
+      focus: null,
+      frozen: false,
+      dragging: false
+    };
+
+    const metricSelect = document.getElementById("metricSelect");
+    const selectionInfo = document.getElementById("selectionInfo");
+    const mapWrap = document.getElementById("mapWrap");
+    const mapMessage = document.getElementById("mapMessage");
+
+    const getMetricValue = d => d[currentMetric];
+
+    function createMarkerSymbol(d, state) {
+      const c = d3.rgb(color(d.wilaya));
+
+      return new SimpleMarkerSymbol({
+        style: "circle",
+        color: [c.r, c.g, c.b, state === "dimmed" ? 0.45 : 1],
+        size: state === "selected" ? 17 : state === "dimmed" ? 9 : 12,
+        outline: state === "selected"
+          ? { color: [16, 24, 40, 1], width: 3 }
+          : { color: [255, 255, 255, state === "dimmed" ? 0.7 : 1], width: 1.5 }
+      });
+    }
+
+    function createMarkers(layer, registry) {
+      data.forEach(function (d) {
+        const marker = new Graphic({
+          geometry: new Point({ longitude: d.longitude, latitude: d.latitude }),
+          symbol: createMarkerSymbol(d, "normal"),
+          attributes: { wilaya: d.wilaya, population: d.population, unemployment: d.unemployment }
+        });
+        layer.add(marker);
+        registry.set(d.wilaya, marker);
+      });
+    }
+
+    const graphicsLayer = new GraphicsLayer({ title: "Algerian wilayas" });
+    const compareLayer = new GraphicsLayer({ title: "Comparison line" });
+
+    const map = new EsriMap({
+      basemap: "streets-vector",
+      layers: [compareLayer, graphicsLayer]
+    });
+
+    const INITIAL_VIEW = { center: [3.3, 34.3], zoom: 5.4 };
+
+    const view = new MapView({
+      container: "viewDiv",
+      map: map,
+      center: INITIAL_VIEW.center,
+      zoom: INITIAL_VIEW.zoom,
+      popupEnabled: false,
+      constraints: { minZoom: 4, maxZoom: 13 }
+    });
+
+    const graphicByWilaya = new Map();
+    createMarkers(graphicsLayer, graphicByWilaya);
+
+    const lensGraphicsLayer = new GraphicsLayer();
+    const lensCompareLayer = new GraphicsLayer();
+    const lensGraphicByWilaya = new Map();
+    createMarkers(lensGraphicsLayer, lensGraphicByWilaya);
+
+    const lensView = new MapView({
+      container: "lensSource",
+      map: new EsriMap({ basemap: "streets-vector", layers: [lensCompareLayer, lensGraphicsLayer] }),
+      center: INITIAL_VIEW.center,
+      zoom: INITIAL_VIEW.zoom + 2,
+      popupEnabled: false,
+      ui: { components: [] },
+      constraints: { snapToZoom: false, rotationEnabled: false }
+    });
+
+    const tooltip = d3.select("#tooltip");
+
+    function showTooltip(event, d) {
+      const row = (metric, label, value) =>
+        `<div class="tt-row${metric === currentMetric ? " is-current" : ""}">` +
+        `<span>${label}</span><b>${value}</b></div>`;
+
+      tooltip
+        .html(
+          `<div class="tt-title"><span class="swatch" style="background:${color(d.wilaya)}"></span>${d.wilaya}</div>` +
+          row("population", "Population", METRICS.population.format(d.population)) +
+          row("unemployment", "Unemployment", METRICS.unemployment.format(d.unemployment)) +
+          row(null, "Population share", formatShare(d.population / totalPopulation))
+        )
+        .attr("hidden", null);
+
+      const node = tooltip.node();
+      let x = event.clientX + 16;
+      let y = event.clientY + 16;
+      if (x + node.offsetWidth > window.innerWidth - 8) x = event.clientX - node.offsetWidth - 16;
+      if (y + node.offsetHeight > window.innerHeight - 8) y = event.clientY - node.offsetHeight - 16;
+      tooltip.style("left", `${x}px`).style("top", `${y}px`);
+    }
+
+    function hideTooltip() {
+      tooltip.attr("hidden", true);
+    }
+
+    function onKeyActivate(getName) {
+      return function (event, d) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          chooseFromChart(getName(d));
+        }
+      };
+    }
+
+    function bindMark(selection, getName) {
+      return selection
+        .classed("mark", true)
+        .attr("data-wilaya", getName)
+        .attr("tabindex", 0)
+        .attr("role", "button")
+        .on("click", (event, d) => (event.shiftKey ? addToCompare(getName(d)) : chooseFromChart(getName(d))))
+        .on("keydown", onKeyActivate(getName))
+        .on("pointermove", (event, d) => showTooltip(event, byName.get(getName(d))))
+        .on("pointerleave", hideTooltip);
+    }
+
+    const CHART = { width: 640, height: 420 };
+
+    function createChartSvg(containerId, label, margin) {
+      const svg = d3.select(`#${containerId}`)
+        .append("svg")
+        .attr("viewBox", `0 0 ${CHART.width} ${CHART.height}`)
+        .attr("role", "img")
+        .attr("aria-label", label);
+      const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+      return {
+        svg,
+        g,
+        width: CHART.width - margin.left - margin.right,
+        height: CHART.height - margin.top - margin.bottom
+      };
+    }
+
+    const barChart = createChartSvg("chart", "Bar chart comparing the wilayas on the selected indicator",
+      { top: 22, right: 16, bottom: 92, left: 66 });
+    const barInnerWidth = barChart.width;
+    const barInnerHeight = barChart.height;
+    const chartGroup = barChart.g;
+
+    const xScale = d3.scaleBand()
+      .domain(data.map(d => d.wilaya))
+      .range([0, barInnerWidth])
+      .padding(0.24);
+
+    const yScale = d3.scaleLinear()
+      .domain([0, d3.max(data, getMetricValue)])
+      .range([barInnerHeight, 0]);
+
+    const gridGroup = chartGroup.append("g").attr("class", "grid");
+    const xAxisGroup = chartGroup.append("g")
+      .attr("class", "axis axis-x")
+      .attr("transform", `translate(0,${barInnerHeight})`);
+    const yAxisGroup = chartGroup.append("g").attr("class", "axis axis-y");
+
+    const yAxisLabel = chartGroup.append("text")
+      .attr("class", "axis-label")
+      .attr("transform", "rotate(-90)")
+      .attr("x", -barInnerHeight / 2)
+      .attr("y", -50)
+      .attr("text-anchor", "middle");
+
+    chartGroup.append("text")
+      .attr("class", "axis-label")
+      .attr("x", barInnerWidth / 2)
+      .attr("y", barInnerHeight + 84)
+      .attr("text-anchor", "middle")
+      .text("Wilaya");
+
+    function roundedTopBar({ x, y, w, h }) {
+      if (h <= 0.01) return `M${x},${y}h${w}v0h${-w}Z`;
+      const r = Math.min(4, h, w / 2);
+      return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}` +
+             `H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+    }
+
+    function barGeometry(d) {
+      const value = getMetricValue(d);
+      return { x: xScale(d.wilaya), y: yScale(value), w: xScale.bandwidth(), h: barInnerHeight - yScale(value) };
+    }
+
+    const bars = bindMark(
+      chartGroup.append("g").attr("class", "bars")
+        .selectAll("path.bar")
+        .data(data, d => d.wilaya)
+        .join("path")
+        .attr("class", "bar")
+        .attr("fill", d => color(d.wilaya)),
+      d => d.wilaya);
+
+    const valueLabel = chartGroup.append("text")
+      .attr("class", "value-label")
+      .attr("text-anchor", "middle")
+      .style("opacity", 0);
+
+    function updateBarChart(t) {
+      const metric = METRICS[currentMetric];
+      yAxisLabel.text(metric.axis);
+
+      yScale.domain([0, d3.max(data, getMetricValue) * 1.08]).nice();
+
+      const order = sortBars
+        ? d3.sort(data, (a, b) => d3.descending(getMetricValue(a), getMetricValue(b))).map(d => d.wilaya)
+        : data.map(d => d.wilaya);
+      xScale.domain(order);
+
+      gridGroup.transition(t).call(d3.axisLeft(yScale).ticks(5).tickSize(-barInnerWidth).tickFormat(""));
+      yAxisGroup.transition(t).call(d3.axisLeft(yScale).ticks(5).tickSizeOuter(0));
+      xAxisGroup.transition(t).call(d3.axisBottom(xScale).tickSizeOuter(0));
+
+      xAxisGroup.selectAll(".tick text")
+        .attr("transform", "rotate(-35)")
+        .attr("dx", "-0.5em")
+        .attr("dy", "0.4em")
+        .style("text-anchor", "end");
+      xAxisGroup.selectAll(".tick").on("click", (event, name) => chooseFromChart(name));
+
+      bars
+        .attr("aria-label", d => `${d.wilaya}: ${metric.format(getMetricValue(d))}`)
+        .transition(t)
+        .attrTween("d", function (d) {
+          const from = this.__geometry || { ...barGeometry(d), y: barInnerHeight, h: 0 };
+          const interpolate = d3.interpolateObject(from, barGeometry(d));
+          return time => {
+            this.__geometry = interpolate(time);
+            return roundedTopBar(this.__geometry);
+          };
+        });
+    }
+
+    const PIE = { radius: 140, cx: 160, cy: 205, explode: 13 };
+
+    const pie = d3.pie()
+      .value(d => d.population)
+      .sort((a, b) => d3.descending(a.population, b.population))
+      .padAngle(0.012);
+
+    const arc = d3.arc()
+      .innerRadius(0)
+      .outerRadius(PIE.radius);
+
+    const labelArc = d3.arc()
+      .innerRadius(PIE.radius * 0.66)
+      .outerRadius(PIE.radius * 0.66);
+
+    const pieArcs = pie(data);
+
+    const pieSvg = d3.select("#pieChart")
+      .append("svg")
+      .attr("viewBox", `0 0 ${CHART.width} ${CHART.height}`)
+      .attr("role", "img")
+      .attr("aria-label", "Pie chart of the population distribution across the wilayas");
+
+    const pieGroup = pieSvg.append("g")
+      .attr("transform", `translate(${PIE.cx},${PIE.cy})`);
+
+    const sliceGroups = pieGroup.selectAll("g.slice-group")
+      .data(pieArcs, d => d.data.wilaya)
+      .join("g")
+      .attr("class", "slice-group")
+      .attr("data-wilaya", d => d.data.wilaya);
+
+    const slices = sliceGroups.append("path")
+      .attr("class", "slice")
+      .attr("fill", d => color(d.data.wilaya))
+      .attr("d", arc)
+      .attr("aria-label", d => `${d.data.wilaya}: ${formatShare(d.data.population / totalPopulation)} of the population`)
+      .call(bindMark, d => d.data.wilaya)
+      .attr("data-wilaya", null);
+
+    sliceGroups.filter(d => d.data.population / totalPopulation >= 0.075)
+      .append("text")
+      .attr("class", "slice-label")
+      .attr("transform", d => `translate(${labelArc.centroid(d)})`)
+      .attr("text-anchor", "middle")
+      .attr("dy", "0.35em")
+      .attr("fill", d => inkOn(d.data.wilaya))
+      .text(d => d3.format(".0%")(d.data.population / totalPopulation));
+
+    function explodeTransform(d) {
+      const angle = (d.startAngle + d.endAngle) / 2 - Math.PI / 2;
+      return `translate(${Math.cos(angle) * PIE.explode},${Math.sin(angle) * PIE.explode})`;
+    }
+
+    const legend = pieSvg.append("g").attr("transform", "translate(345,62)");
+    const LEGEND = { name: 22, population: 196, share: 270, row: 27 };
+
+    legend.append("text").attr("class", "legend-head").attr("x", LEGEND.name).text("Wilaya");
+    legend.append("text").attr("class", "legend-head").attr("x", LEGEND.population).attr("text-anchor", "end").text("Population");
+    legend.append("text").attr("class", "legend-head").attr("x", LEGEND.share).attr("text-anchor", "end").text("Share");
+
+    const legendRows = legend.selectAll("g.legend-row")
+      .data(d3.sort(pieArcs, d => d.index), d => d.data.wilaya)
+      .join("g")
+      .attr("class", "legend-row")
+      .attr("transform", (d, i) => `translate(0,${26 + i * LEGEND.row})`)
+      .call(bindMark, d => d.data.wilaya);
+
+    legendRows.append("rect").attr("class", "hit")
+      .attr("x", -6).attr("y", -16).attr("width", LEGEND.share + 12).attr("height", 23).attr("rx", 5);
+    legendRows.append("rect")
+      .attr("y", -10).attr("width", 12).attr("height", 12).attr("rx", 3)
+      .attr("fill", d => color(d.data.wilaya));
+    legendRows.append("text").attr("class", "name").attr("x", LEGEND.name).text(d => d.data.wilaya);
+    legendRows.append("text").attr("x", LEGEND.population).attr("text-anchor", "end")
+      .text(d => METRICS.population.format(d.data.population));
+    legendRows.append("text").attr("x", LEGEND.share).attr("text-anchor", "end")
+      .text(d => formatShare(d.data.population / totalPopulation));
+
+    const totalY = 26 + data.length * LEGEND.row;
+    legend.append("line").attr("class", "legend-rule")
+      .attr("x1", -6).attr("x2", LEGEND.share + 6).attr("y1", totalY - 15).attr("y2", totalY - 15);
+    const legendTotal = legend.append("g").attr("class", "legend-total").attr("transform", `translate(0,${totalY + 2})`);
+    legendTotal.append("text").attr("x", LEGEND.name).text("Total");
+    legendTotal.append("text").attr("x", LEGEND.population).attr("text-anchor", "end")
+      .text(METRICS.population.format(totalPopulation));
+    legendTotal.append("text").attr("x", LEGEND.share).attr("text-anchor", "end").text("100%");
+
+    function animatePie() {
+      slices.interrupt().transition()
+        .duration(850)
+        .ease(d3.easeCubicOut)
+        .attrTween("d", d => {
+          const interpolate = d3.interpolate({ startAngle: 0, endAngle: 0, padAngle: d.padAngle }, d);
+          return time => arc(interpolate(time));
+        });
+    }
+
+    const REGION_OF = {
+      Oran: "West", Tlemcen: "West",
+      Algiers: "Centre", Blida: "Centre", Bejaia: "Centre",
+      Constantine: "East", Annaba: "East", Setif: "East",
+      Ghardaia: "South"
+    };
+
+    const bubbleSvg = d3.select("#bubbleChart")
+      .append("svg")
+      .attr("viewBox", `0 0 ${CHART.width} ${CHART.height}`)
+      .attr("role", "img")
+      .attr("aria-label", "Moving bubble chart: one bubble per wilaya, area proportional to the population");
+
+    const bubbleRadius = d3.scaleSqrt().domain([0, maxPopulation]).range([0, 66]);
+    const BUBBLE_GAP = 2.5;
+
+    const levelOf = d => (d.unemployment < 10.5 ? "Low" : d.unemployment < 12.5 ? "Medium" : "High");
+
+    const projection = d3.geoMercator().fitExtent(
+      [[90, 70], [CHART.width - 90, CHART.height - 60]],
+      { type: "MultiPoint", coordinates: data.map(d => [d.longitude, d.latitude]) });
+
+    const BUBBLE_MODES = {
+      all: {
+        groups: [{ key: "all", label: "", x: CHART.width / 2, y: CHART.height / 2 + 10 }],
+        groupOf: () => "all"
+      },
+      region: {
+        groups: [
+          { key: "West", label: "West", x: 115, y: 175 },
+          { key: "Centre", label: "Centre", x: 300, y: 160 },
+          { key: "East", label: "East", x: 505, y: 175 },
+          { key: "South", label: "South", x: 330, y: 350 }
+        ],
+        groupOf: d => REGION_OF[d.wilaya]
+      },
+      level: {
+        groups: [
+          { key: "Low", label: "Low unemployment (< 10.5%)", x: 115, y: 225 },
+          { key: "Medium", label: "Medium (10.5 – 12%)", x: 320, y: 225 },
+          { key: "High", label: "High (≥ 12.5%)", x: 525, y: 225 }
+        ],
+        groupOf: levelOf
+      },
+      map: { groups: [], groupOf: () => null }
+    };
+
+    let bubbleMode = "all";
+
+    const bubbleNodes = data.map(d => ({
+      d,
+      r: bubbleRadius(d.population),
+      x: CHART.width / 2 + (Math.random() - 0.5) * 40,
+      y: CHART.height / 2 + (Math.random() - 0.5) * 40
+    }));
+
+    function bubbleTarget(n) {
+      if (bubbleMode === "map") {
+        const [x, y] = projection([n.d.longitude, n.d.latitude]);
+        return { x, y };
+      }
+      const mode = BUBBLE_MODES[bubbleMode];
+      const key = mode.groupOf(n.d);
+      return mode.groups.find(g => g.key === key);
+    }
+
+    const groupLabelLayer = bubbleSvg.append("g");
+    const bubbleLayer = bubbleSvg.append("g");
+    const mapHint = bubbleSvg.append("g").style("opacity", 0);
+    mapHint.append("text").attr("class", "chart-text").attr("x", 10).attr("y", CHART.height / 2).text("◀ West");
+    mapHint.append("text").attr("class", "chart-text").attr("x", CHART.width - 10).attr("y", CHART.height / 2)
+      .attr("text-anchor", "end").text("East ▶");
+    mapHint.append("text").attr("class", "chart-text").attr("x", 10).attr("y", 18)
+      .text("▲ North · Mediterranean coast");
+    mapHint.append("text").attr("class", "chart-text").attr("x", 10).attr("y", CHART.height - 6)
+      .text("▼ South · Sahara");
+
+    const bubbleGroups = bubbleLayer.selectAll("g.bubble")
+      .data(bubbleNodes, n => n.d.wilaya)
+      .join("g")
+      .attr("class", "bubble")
+      .attr("data-wilaya", n => n.d.wilaya);
+
+    const bubbleCircles = bindMark(
+      bubbleGroups.append("circle")
+        .attr("class", "bubble-circle")
+        .attr("r", n => n.r)
+        .attr("fill", n => color(n.d.wilaya)),
+      n => n.d.wilaya).attr("data-wilaya", null);
+
+    bubbleGroups.filter(n => n.r >= 28).append("text")
+      .attr("class", "slice-label")
+      .attr("text-anchor", "middle")
+      .attr("dy", n => (n.r >= 34 ? "-0.15em" : "0.35em"))
+      .attr("fill", n => inkOn(n.d.wilaya))
+      .text(n => n.d.wilaya);
+    bubbleGroups.filter(n => n.r >= 34).append("text")
+      .attr("class", "slice-label")
+      .attr("text-anchor", "middle")
+      .attr("dy", "1.1em")
+      .attr("fill", n => inkOn(n.d.wilaya))
+      .style("font-weight", 500)
+      .text(n => METRICS.population.format(n.d.population));
+    bubbleGroups.filter(n => n.r < 28).append("text")
+      .attr("class", "direct-label")
+      .attr("text-anchor", "middle")
+      .attr("y", n => n.r + 13)
+      .text(n => n.d.wilaya);
+
+    const bubbleSimulation = d3.forceSimulation(bubbleNodes)
+      .force("x", d3.forceX(n => bubbleTarget(n).x).strength(0.09))
+      .force("y", d3.forceY(n => bubbleTarget(n).y).strength(0.09))
+      .force("collide", d3.forceCollide(n => n.r + BUBBLE_GAP).iterations(4))
+      .alphaDecay(0.025)
+      .on("tick", () => {
+        for (const n of bubbleNodes) {
+          n.x = Math.max(n.r + 2, Math.min(CHART.width - n.r - 2, n.x));
+          n.y = Math.max(n.r + 2, Math.min(CHART.height - n.r - 2, n.y));
+        }
+        bubbleGroups.attr("transform", n => `translate(${n.x},${n.y})`);
+      })
+      .stop();
+
+    bubbleCircles.call(d3.drag()
+      .container(() => bubbleLayer.node())
+      .clickDistance(4)
+      .on("start", (event, n) => {
+        if (!event.active) bubbleSimulation.alphaTarget(0.3).restart();
+        n.fx = n.x;
+        n.fy = n.y;
+        hideTooltip();
+      })
+      .on("drag", (event, n) => {
+        n.fx = event.x;
+        n.fy = event.y;
+      })
+      .on("end", (event, n) => {
+        n.fx = null;
+        n.fy = null;
+        if (!event.active) bubbleSimulation.alphaTarget(0).alpha(Math.max(bubbleSimulation.alpha(), 0.8)).restart();
+      }));
+
+    function drawGroupLabels() {
+      const mode = BUBBLE_MODES[bubbleMode];
+      const labels = mode.groups.filter(g => g.label).map(g => {
+        const members = bubbleNodes.filter(n => mode.groupOf(n.d) === g.key);
+        const radius = Math.sqrt(d3.sum(members, n => (n.r + BUBBLE_GAP) ** 2)) * 1.12;
+        const population = d3.sum(members, n => n.d.population);
+        return { ...g, top: g.y - radius - 24, population, count: members.length };
+      });
+      groupLabelLayer.selectAll("g.group-label")
+        .data(labels, g => g.key)
+        .join(enter => {
+          const e = enter.append("g").attr("class", "group-label").style("opacity", 0);
+          e.append("text").attr("class", "chart-text strong").attr("text-anchor", "middle");
+          e.append("text").attr("class", "chart-text").attr("text-anchor", "middle").attr("dy", "1.25em");
+          return e;
+        })
+        .attr("transform", g => `translate(${g.x},${Math.max(18, g.top)})`)
+        .call(sel => sel.select("text.strong").text(g => g.label))
+        .call(sel => sel.select("text:not(.strong)")
+          .text(g => `${g.count} wilaya${g.count > 1 ? "s" : ""} · ${METRICS.population.format(g.population)}`))
+        .transition().duration(500)
+        .style("opacity", 1);
+      mapHint.transition().duration(400).style("opacity", bubbleMode === "map" ? 1 : 0);
+    }
+
+    function setBubbleMode(mode) {
+      bubbleMode = mode;
+      document.querySelectorAll("#bubbleModes button").forEach(b => {
+        b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
+      });
+      const strength = mode === "map" ? 0.22 : 0.09;
+      bubbleSimulation.force("x").x(n => bubbleTarget(n).x).strength(strength);
+      bubbleSimulation.force("y").y(n => bubbleTarget(n).y).strength(strength);
+      drawGroupLabels();
+      bubbleSimulation.alpha(0.9).restart();
+    }
+
+    document.querySelectorAll("#bubbleModes button").forEach(b => {
+      b.addEventListener("click", () => setBubbleMode(b.dataset.mode));
+    });
+
+    function animateBubbles() {
+      for (const n of bubbleNodes) {
+        n.x = CHART.width / 2 + (Math.random() - 0.5) * 30;
+        n.y = CHART.height / 2 + (Math.random() - 0.5) * 30;
+      }
+      bubbleCircles.interrupt().attr("r", 0)
+        .transition().duration(600).delay((n, i) => i * 40).ease(d3.easeBackOut)
+        .attr("r", n => n.r);
+      drawGroupLabels();
+      bubbleSimulation.alpha(1).restart();
+    }
+
+    const treemapSvg = d3.select("#treemapChart")
+      .append("svg")
+      .attr("viewBox", `0 0 ${CHART.width} ${CHART.height}`)
+      .attr("role", "img")
+      .attr("aria-label", "Treemap of the population by region and wilaya");
+
+    const regionGroups = d3.groups(data, d => REGION_OF[d.wilaya] || "Other");
+    const hierarchy = d3.hierarchy({ children: regionGroups.map(([region, rows]) => ({ region, children: rows })) })
+      .sum(d => d.population || 0)
+      .sort((a, b) => b.value - a.value);
+
+    const hasTitle = d => d.depth === 1 && d.y1 - d.y0 >= 70;
+    d3.treemap()
+      .size([CHART.width - 8, CHART.height - 8])
+      .paddingOuter(4)
+      .paddingTop(d => (d.depth === 1 ? (hasTitle(d) ? 24 : 4) : 4))
+      .paddingInner(3)
+      .round(true)(hierarchy);
+
+    const treemapGroup = treemapSvg.append("g").attr("transform", "translate(4,4)");
+
+    const regionCells = treemapGroup.selectAll("g.region")
+      .data(hierarchy.children)
+      .join("g")
+      .attr("class", "region");
+    regionCells.append("rect")
+      .attr("x", d => d.x0).attr("y", d => d.y0)
+      .attr("width", d => d.x1 - d.x0).attr("height", d => d.y1 - d.y0)
+      .attr("rx", 8).attr("fill", "#f2f4f7");
+    regionCells.filter(hasTitle).append("text").attr("class", "chart-text strong")
+      .attr("x", d => d.x0 + 9).attr("y", d => d.y0 + 16)
+      .text(d => (d.x1 - d.x0 >= 200
+        ? `${d.data.region} · ${METRICS.population.format(d.value)} · ${formatShare(d.value / totalPopulation)}`
+        : `${d.data.region} · ${formatShare(d.value / totalPopulation)}`));
+
+    const leafCells = treemapGroup.selectAll("g.leaf")
+      .data(hierarchy.leaves(), d => d.data.wilaya)
+      .join("g")
+      .attr("class", "leaf")
+      .attr("data-wilaya", d => d.data.wilaya)
+      .attr("transform", d => `translate(${d.x0},${d.y0})`);
+
+    const treemapRects = bindMark(
+      leafCells.append("rect")
+        .attr("width", d => d.x1 - d.x0)
+        .attr("height", d => d.y1 - d.y0)
+        .attr("rx", 5)
+        .attr("fill", d => color(d.data.wilaya)),
+      d => d.data.wilaya).attr("data-wilaya", null);
+
+    leafCells.filter(d => d.x1 - d.x0 > 56 && d.y1 - d.y0 > 50)
+      .append("text").attr("class", "slice-label")
+      .attr("x", 8).attr("y", 18)
+      .attr("fill", d => inkOn(d.data.wilaya))
+      .text(d => d.data.wilaya);
+    leafCells.filter(d => d.x1 - d.x0 > 120 && d.y1 - d.y0 > 16 && d.y1 - d.y0 <= 50)
+      .append("text").attr("class", "slice-label")
+      .attr("x", 8).attr("y", d => (d.y1 - d.y0) / 2).attr("dy", "0.35em")
+      .attr("fill", d => inkOn(d.data.wilaya))
+      .text(d => `${d.data.wilaya} · ${METRICS.population.format(d.data.population)} · ` +
+        `${d.parent.data.region} ${formatShare(d.parent.value / totalPopulation)}`);
+    leafCells.filter(d => d.x1 - d.x0 > 56 && d.y1 - d.y0 > 50)
+      .append("text").attr("class", "slice-label")
+      .attr("x", 8).attr("y", 35)
+      .attr("fill", d => inkOn(d.data.wilaya))
+      .style("font-weight", 500)
+      .text(d => METRICS.population.format(d.data.population));
+
+    function animateTreemap() {
+      treemapRects.interrupt()
+        .attr("transform", d => `scale(0.0001)`)
+        .transition().duration(550).delay((d, i) => i * 40).ease(d3.easeCubicOut)
+        .attr("transform", "scale(1)");
+    }
+
+    const deviation = createChartSvg("deviationChart", "Difference of each wilaya from the mean of the selected indicator",
+      { top: 40, right: 86, bottom: 54, left: 100 });
+
+    const dx = d3.scaleLinear().range([0, deviation.width]);
+    const dy = d3.scaleBand().range([0, deviation.height]).padding(0.28);
+    const deviationAxis = deviation.g.append("g").attr("class", "axis").attr("transform", `translate(0,${deviation.height})`);
+    const deviationGrid = deviation.g.append("g").attr("class", "grid").attr("transform", `translate(0,${deviation.height})`);
+    const deviationAxisLabel = deviation.g.append("text").attr("class", "axis-label").attr("text-anchor", "middle")
+      .attr("x", deviation.width / 2).attr("y", deviation.height + 42);
+    const deviationZero = deviation.g.append("line").attr("class", "zero-line").attr("y1", -10).attr("y2", deviation.height);
+    const deviationMeanLabel = deviation.g.append("text").attr("class", "chart-text strong").attr("text-anchor", "middle").attr("y", -18);
+    deviation.g.append("text").attr("class", "chart-text").attr("x", 0).attr("y", -18).text("◀ below the mean");
+    deviation.g.append("text").attr("class", "chart-text").attr("text-anchor", "end")
+      .attr("x", deviation.width).attr("y", -18).text("above the mean ▶");
+
+    const deviationRows = deviation.g.append("g").selectAll("g.dev-row")
+      .data(data, d => d.wilaya)
+      .join(enter => {
+        const row = enter.append("g").attr("class", "dev-row").attr("data-wilaya", d => d.wilaya);
+        row.append("text").attr("class", "chart-text strong dev-name").attr("x", -12).attr("dy", "0.35em").attr("text-anchor", "end");
+        row.append("rect").attr("class", "dev-bar").attr("rx", 3).attr("fill", d => color(d.wilaya));
+        row.append("text").attr("class", "chart-text dev-value").attr("dy", "0.35em");
+        return row;
+      });
+    bindMark(deviationRows.select("rect.dev-bar"), d => d.wilaya).attr("data-wilaya", null);
+
+    function updateDeviation(t) {
+      const metric = METRICS[currentMetric];
+      const mean = d3.mean(data, getMetricValue);
+      const gap = d => getMetricValue(d) - mean;
+      const extent = d3.max(data, d => Math.abs(gap(d))) * 1.12;
+
+      dx.domain([-extent, extent]).nice();
+      dy.domain(d3.sort(data, (a, b) => d3.descending(gap(a), gap(b))).map(d => d.wilaya));
+
+      const tickFormat = currentMetric === "population" ? d3.format("+.1f") : d3.format("+.0f");
+      deviationAxis.transition(t).call(d3.axisBottom(dx).ticks(6).tickFormat(v => (v === 0 ? "0" : tickFormat(v))).tickSizeOuter(0));
+      deviationGrid.transition(t).call(d3.axisBottom(dx).ticks(6).tickSize(-deviation.height).tickFormat(""));
+      deviationAxisLabel.text(metric.gapAxis);
+      deviationZero.transition(t).attr("x1", dx(0)).attr("x2", dx(0));
+      deviationMeanLabel.transition(t).attr("x", dx(0));
+      deviationMeanLabel.text(`mean = ${metric.format(mean)}`);
+
+      deviationRows.transition(t).attr("transform", d => `translate(0,${dy(d.wilaya)})`);
+      deviationRows.select(".dev-name").attr("y", dy.bandwidth() / 2).text(d => d.wilaya);
+      deviationRows.select(".dev-bar").transition(t)
+        .attr("x", d => dx(Math.min(0, gap(d))))
+        .attr("width", d => Math.abs(dx(gap(d)) - dx(0)))
+        .attr("height", dy.bandwidth());
+      deviationRows.select(".dev-value")
+        .text(d => metric.formatGap(gap(d)))
+        .attr("text-anchor", d => (gap(d) >= 0 ? "start" : "end"))
+        .transition(t)
+        .attr("x", d => dx(gap(d)) + (gap(d) >= 0 ? 7 : -7))
+        .attr("y", dy.bandwidth() / 2);
+      deviationRows.select(".dev-name")
+        .transition(t)
+        .attr("x", d => (gap(d) >= 0 ? dx(0) - 10 : dx(0) + 10))
+        .attr("text-anchor", d => (gap(d) >= 0 ? "end" : "start"));
+    }
+
+    const parallel = createChartSvg("parallelChart", "Parallel coordinates of longitude, latitude, population and unemployment",
+      { top: 54, right: 104, bottom: 28, left: 30 });
+
+    const DIMENSIONS = [
+      { key: "longitude", label: "Longitude", sub: "west → east", format: v => `${d3.format(".1f")(v)}°` },
+      { key: "latitude", label: "Latitude", sub: "south → north", format: v => `${d3.format(".1f")(v)}°` },
+      { key: "population", label: "Population", sub: "millions", format: d3.format(".1f") },
+      { key: "unemployment", label: "Unemployment", sub: "%", format: d3.format(".0f") }
+    ];
+
+    const px = d3.scalePoint().domain(DIMENSIONS.map(d => d.key)).range([0, parallel.width]);
+    const py = Object.fromEntries(DIMENSIONS.map(dim => [
+      dim.key,
+      d3.scaleLinear().domain(d3.extent(data, d => d[dim.key])).nice().range([parallel.height, 0])
+    ]));
+    const pcPath = d => d3.line()(DIMENSIONS.map(dim => [px(dim.key), py[dim.key](d[dim.key])]));
+
+    const pcLines = parallel.g.append("g").selectAll("g.pc")
+      .data(data, d => d.wilaya)
+      .join("g")
+      .attr("class", "pc");
+    bindMark(pcLines.append("path").attr("class", "pc-hit").attr("d", pcPath), d => d.wilaya);
+    pcLines.append("path")
+      .attr("class", "pc-line")
+      .attr("data-wilaya", d => d.wilaya)
+      .attr("stroke", d => color(d.wilaya))
+      .attr("d", pcPath);
+
+    DIMENSIONS.forEach(dim => {
+      const axis = parallel.g.append("g").attr("class", "axis").attr("transform", `translate(${px(dim.key)},0)`)
+        .call(d3.axisLeft(py[dim.key]).ticks(5).tickFormat(dim.format).tickSizeOuter(0));
+      axis.selectAll(".tick text").attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 3);
+      parallel.g.append("text").attr("class", "chart-text strong").attr("text-anchor", "middle")
+        .attr("x", px(dim.key)).attr("y", -30).text(dim.label);
+      parallel.g.append("text").attr("class", "chart-text").attr("text-anchor", "middle")
+        .attr("x", px(dim.key)).attr("y", -15).text(dim.sub);
+    });
+
+    parallel.g.append("g").selectAll("text")
+      .data(data, d => d.wilaya)
+      .join("text")
+      .attr("class", "direct-label")
+      .attr("data-wilaya", d => d.wilaya)
+      .attr("x", parallel.width + 10)
+      .attr("y", d => py.unemployment(d.unemployment) + 4)
+      .text(d => d.wilaya);
+
+    function animateParallel() {
+      parallel.g.selectAll(".pc-line").each(function () {
+        const length = this.getTotalLength();
+        d3.select(this).interrupt()
+          .attr("stroke-dasharray", `${length} ${length}`)
+          .attr("stroke-dashoffset", length)
+          .transition().duration(900).delay((d, i) => i * 40).ease(d3.easeCubicOut)
+          .attr("stroke-dashoffset", 0)
+          .on("end", function () { d3.select(this).attr("stroke-dasharray", null); });
+      });
+    }
+
+    d3.select("#dataTable tbody")
+      .selectAll("tr")
+      .data(data, d => d.wilaya)
+      .join("tr")
+      .attr("data-wilaya", d => d.wilaya)
+      .attr("tabindex", 0)
+      .on("click", (event, d) => chooseFromChart(d.wilaya))
+      .on("keydown", onKeyActivate(d => d.wilaya))
+      .html(d => {
+        const share = d.population / totalPopulation;
+        return `<td><span class="swatch" style="background:${color(d.wilaya)}"></span>&nbsp; ${d.wilaya}` +
+          `${NEW_WILAYAS.has(d.wilaya) ? '<span class="tag">new · task 1</span>' : ""}</td>` +
+          `<td class="num">${d3.format(".4f")(d.longitude)}</td>` +
+          `<td class="num">${d3.format(".4f")(d.latitude)}</td>` +
+          `<td class="num">${d3.format(".2f")(d.population)}</td>` +
+          `<td class="num">${d3.format(".1f")(d.unemployment)}</td>` +
+          `<td><span class="share-bar"><i style="width:${(d.population / maxPopulation) * 100}%;` +
+          `background:${color(d.wilaya)}"></i></span>${formatShare(share)}</td>`;
+      });
+
+    const compare = [null, null];
+    const EARTH_RADIUS_KM = 6371;
+    const distanceKm = (a, b) =>
+      d3.geoDistance([a.longitude, a.latitude], [b.longitude, b.latitude]) * EARTH_RADIUS_KM;
+    const capital = byName.get("Algiers");
+    const toCapital = d => distanceKm(d, capital);
+
+    const COMPARE_ROWS = [
+      { label: "Population", value: d => d.population, max: maxPopulation, format: METRICS.population.format },
+      { label: "Unemployment rate", value: d => d.unemployment, max: maxUnemployment, format: METRICS.unemployment.format },
+      { label: "Share of population", value: d => d.population / totalPopulation, max: maxPopulation / totalPopulation, format: formatShare },
+      { label: "Distance to Algiers", value: toCapital, max: d3.max(data, toCapital), format: v => `${d3.format(",.0f")(v)} km` }
+    ];
+
+    const chips = d3.select("#compareChips").selectAll("span.chip")
+      .data(d3.sort(data, d => d.longitude), d => d.wilaya)
+      .join("span")
+      .attr("class", "chip")
+      .attr("draggable", "true")
+      .attr("role", "button")
+      .attr("tabindex", 0)
+      .attr("data-name", d => d.wilaya)
+      .html(d => `<span class="swatch" style="background:${color(d.wilaya)}"></span>${d.wilaya}`)
+      .on("click", (event, d) => addToCompare(d.wilaya, false))
+      .on("keydown", (event, d) => {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); addToCompare(d.wilaya, false); }
+      })
+      .on("dragstart", function (event, d) {
+        event.dataTransfer.setData("text/plain", d.wilaya);
+        event.dataTransfer.effectAllowed = "copy";
+        this.classList.add("is-dragging");
+      })
+      .on("dragend", function () { this.classList.remove("is-dragging"); });
+
+    const slots = d3.selectAll("#compareView .slot")
+      .on("dragover", function (event) { event.preventDefault(); this.classList.add("is-over"); })
+      .on("dragleave", function () { this.classList.remove("is-over"); })
+      .on("drop", function (event) {
+        event.preventDefault();
+        this.classList.remove("is-over");
+        const name = event.dataTransfer.getData("text/plain");
+        if (byName.has(name)) setCompareSlot(+this.dataset.slot, name);
+      })
+      .on("click", function () {
+        const name = compare[+this.dataset.slot];
+        if (name) chooseFromChart(name);
+      });
+
+    document.getElementById("swapCompare").addEventListener("click", () => {
+      compare.reverse();
+      updateCompare({ fly: false });
+    });
+    document.getElementById("clearCompare").addEventListener("click", () => {
+      compare[0] = compare[1] = null;
+      updateCompare({ fly: false });
+    });
+
+    function setCompareSlot(slot, name) {
+      const other = compare[1 - slot];
+      if (other === name) compare[1 - slot] = compare[slot];
+      compare[slot] = name;
+      updateCompare();
+    }
+
+    function addToCompare(name, openView = true) {
+      stopTour();
+      if (compare.includes(name)) {
+        if (openView) showView("compare");
+        return;
+      }
+      const slot = compare[0] === null ? 0 : compare[1] === null ? 1 : 1;
+      compare[slot] = name;
+      if (openView) showView("compare");
+      updateCompare();
+    }
+
+    const BUTTERFLY = { width: 640, height: 196, centre: 320, half: 74, rowTop: 40, row: 38 };
+    const butterflySvg = d3.select("#compareChart").append("svg")
+      .attr("viewBox", `0 0 ${BUTTERFLY.width} ${BUTTERFLY.height}`)
+      .attr("role", "img")
+      .attr("aria-label", "Butterfly chart comparing wilaya A and wilaya B");
+    const headA = butterflySvg.append("text").attr("class", "butterfly-label").attr("x", BUTTERFLY.centre - BUTTERFLY.half - 6).attr("y", 18).attr("text-anchor", "end");
+    const headB = butterflySvg.append("text").attr("class", "butterfly-label").attr("x", BUTTERFLY.centre + BUTTERFLY.half + 6).attr("y", 18);
+    const barSpan = BUTTERFLY.centre - BUTTERFLY.half - 96;
+
+    const butterflyRows = butterflySvg.selectAll("g.bf-row")
+      .data(COMPARE_ROWS)
+      .join(enter => {
+        const g = enter.append("g").attr("class", "bf-row")
+          .attr("transform", (r, i) => `translate(0,${BUTTERFLY.rowTop + i * BUTTERFLY.row})`);
+        g.append("rect").attr("class", "bf-track").attr("x", BUTTERFLY.centre - BUTTERFLY.half - barSpan).attr("width", barSpan)
+          .attr("y", 0).attr("height", 20).attr("rx", 4).attr("fill", "#f2f4f7");
+        g.append("rect").attr("class", "bf-track").attr("x", BUTTERFLY.centre + BUTTERFLY.half).attr("width", barSpan)
+          .attr("y", 0).attr("height", 20).attr("rx", 4).attr("fill", "#f2f4f7");
+        g.append("rect").attr("class", "bf-a").attr("y", 0).attr("height", 20).attr("rx", 4)
+          .attr("x", BUTTERFLY.centre - BUTTERFLY.half).attr("width", 0);
+        g.append("rect").attr("class", "bf-b").attr("y", 0).attr("height", 20).attr("rx", 4)
+          .attr("x", BUTTERFLY.centre + BUTTERFLY.half).attr("width", 0);
+        g.append("text").attr("class", "butterfly-label").attr("x", BUTTERFLY.centre).attr("y", 10).attr("dy", "0.35em")
+          .attr("text-anchor", "middle").style("font-size", "11.5px").text(r => r.label);
+        g.append("text").attr("class", "butterfly-value bf-va").attr("y", 10).attr("dy", "0.35em").attr("text-anchor", "end");
+        g.append("text").attr("class", "butterfly-value bf-vb").attr("y", 10).attr("dy", "0.35em");
+        return g;
+      });
+
+    function averageWilaya() {
+      return {
+        wilaya: "Average",
+        longitude: d3.mean(data, d => d.longitude),
+        latitude: d3.mean(data, d => d.latitude),
+        population: d3.mean(data, d => d.population),
+        unemployment: d3.mean(data, d => d.unemployment),
+        average: true
+      };
+    }
+
+    function drawCompareLine(a, b) {
+      [compareLayer, lensCompareLayer].forEach(layer => {
+        layer.removeAll();
+        if (!a || !b || b.average) return;
+        layer.add(new Graphic({
+          geometry: new Polyline({
+            paths: [[[a.longitude, a.latitude], [b.longitude, b.latitude]]],
+            spatialReference: { wkid: 4326 }
+          }),
+          symbol: new SimpleLineSymbol({ color: [16, 24, 40, 0.85], width: 2.5, style: "dash" })
+        }));
+        layer.add(new Graphic({
+          geometry: new Point({ longitude: (a.longitude + b.longitude) / 2, latitude: (a.latitude + b.latitude) / 2 }),
+          symbol: new TextSymbol({
+            text: `${d3.format(",.0f")(distanceKm(a, b))} km`,
+            color: [16, 24, 40, 1],
+            haloColor: [255, 255, 255, 1],
+            haloSize: 2,
+            yoffset: 8,
+            font: { size: 11, weight: "bold" }
+          })
+        }));
+      });
+    }
+
+    function flyToPair(a, b) {
+      const pa = view.toScreen(new Point({ longitude: a.longitude, latitude: a.latitude }));
+      const pb = view.toScreen(new Point({ longitude: b.longitude, latitude: b.latitude }));
+      if (!pa || !pb) return;
+      const pixels = Math.max(Math.abs(pa.x - pb.x) / view.width, Math.abs(pa.y - pb.y) / view.height, 1e-3);
+      const zoom = Math.max(4.5, Math.min(8.5, view.zoom + Math.log2(0.55 / pixels)));
+      view.goTo({ center: [(a.longitude + b.longitude) / 2, (a.latitude + b.latitude) / 2 + 0.15], zoom },
+        { duration: 1000, easing: "ease-in-out" }).catch(() => {});
+    }
+
+    function updateCompare({ fly = true } = {}) {
+      if (compare[0] === null && compare[1] !== null) { compare[0] = compare[1]; compare[1] = null; }
+      const a = compare[0] ? byName.get(compare[0]) : null;
+      const realB = compare[1] ? byName.get(compare[1]) : null;
+      const b = a ? (realB || averageWilaya()) : null;
+      const colourOf = d => (d.average ? "#98a2b3" : color(d.wilaya));
+
+      slots.each(function () {
+        const name = compare[+this.dataset.slot];
+        this.classList.toggle("is-filled", !!name);
+        this.style.borderColor = name ? color(name) : "";
+        this.querySelector(".slot-name").innerHTML = name
+          ? `<span class="swatch" style="background:${color(name)}"></span> ${name}`
+          : (+this.dataset.slot === 1 && a ? "Drop a second wilaya (now: the average)" : "Drop a wilaya here");
+      });
+      chips.classed("is-used", d => compare.includes(d.wilaya));
+
+      butterflySvg.style("opacity", a ? 1 : 0.35);
+      headA.text(a ? `A · ${a.wilaya}` : "A");
+      headB.text(b ? `B · ${b.average ? "Average of the 9" : b.wilaya}` : "B");
+      const t = butterflySvg.transition().duration(600).ease(d3.easeCubicOut);
+      butterflyRows.each(function (row) {
+        const g = d3.select(this);
+        const va = a ? row.value(a) : 0;
+        const vb = b ? row.value(b) : 0;
+        const wa = (va / row.max) * barSpan;
+        const wb = (vb / row.max) * barSpan;
+        g.select(".bf-a").attr("fill", a ? colourOf(a) : "#e4e7ec").transition(t)
+          .attr("x", BUTTERFLY.centre - BUTTERFLY.half - wa).attr("width", wa);
+        g.select(".bf-b").attr("fill", b ? colourOf(b) : "#e4e7ec").transition(t)
+          .attr("width", wb);
+        g.select(".bf-va").text(a ? row.format(va) : "")
+          .classed("is-winner", a && b && va > vb)
+          .transition(t).attr("x", BUTTERFLY.centre - BUTTERFLY.half - wa - 8);
+        g.select(".bf-vb").text(b ? row.format(vb) : "")
+          .classed("is-winner", a && b && vb > va)
+          .transition(t).attr("x", BUTTERFLY.centre + BUTTERFLY.half + wb + 8);
+      });
+
+      const facts = [];
+      if (a && b) {
+        const nameB = b.average ? "the average wilaya" : b.wilaya;
+        const big = a.population >= b.population ? a : b;
+        const small = big === a ? b : a;
+        const ratio = big.population / small.population;
+        const bigName = big.average ? "The average wilaya" : big.wilaya;
+        const smallName = small.average ? "the average wilaya" : small.wilaya;
+        facts.push(ratio < 1.05
+          ? `<strong>${a.wilaya}</strong> and <strong>${nameB}</strong> have about the same population.`
+          : `<strong>${bigName}</strong> has <strong>${d3.format(".1f")(ratio)}×</strong> the population of ${smallName}.`);
+        const gap = a.unemployment - b.unemployment;
+        facts.push(Math.abs(gap) < 0.05
+          ? `Same unemployment rate (${METRICS.unemployment.format(a.unemployment)}).`
+          : `Unemployment is <strong>${d3.format(".1f")(Math.abs(gap))} pts ${gap > 0 ? "higher" : "lower"}</strong> in ${a.wilaya} ` +
+            `(${METRICS.unemployment.format(a.unemployment)} vs ${METRICS.unemployment.format(b.unemployment)}).`);
+        if (!b.average) {
+          const sameRegion = REGION_OF[a.wilaya] === REGION_OF[b.wilaya];
+          facts.push(`<strong>${d3.format(",.0f")(distanceKm(a, b))} km</strong> apart as the crow flies, ` +
+            (sameRegion ? `both in the ${REGION_OF[a.wilaya]} region.` : `${REGION_OF[a.wilaya]} vs ${REGION_OF[b.wilaya]}.`));
+        } else {
+          facts.push("Drop a second wilaya into B to compare two wilayas directly.");
+        }
+      } else {
+        facts.push("Drag a chip into A or B, drag a bar chart straight off the map, or Shift + click a wilaya in any view.");
+      }
+      d3.select("#compareFacts").selectAll("li").data(facts).join("li").html(f => f);
+
+      drawCompareLine(a, b);
+      miniCharts.select(".compare-badge")
+        .style("display", n => (compare.includes(n.d.wilaya) ? null : "none"))
+        .select("text").text(n => (compare[0] === n.d.wilaya ? "A" : "B"));
+      if (fly && a && b && !b.average && view.ready) flyToPair(a, b);
+      scheduleRender();
+    }
+
+    const VIEW_INFO = {
+      bar: { question: "<strong>Magnitude.</strong> Which wilaya has the highest value of the chosen indicator?", sort: true, animate: null },
+      pie: { question: "<strong>Part of the whole.</strong> How is the population shared between the wilayas?", sort: false, animate: animatePie },
+      bubble: { question: "<strong>Size and groups.</strong> Bubble area = population. Regroup the bubbles, or drag them.", sort: false, bubbles: true, animate: animateBubbles },
+      treemap: { question: "<strong>Hierarchy.</strong> How is the population split between regions, then wilayas?", sort: false, animate: animateTreemap },
+      deviation: { question: "<strong>Deviation.</strong> Which wilayas are above or below the mean of the chosen indicator?", sort: false, animate: null },
+      parallel: { question: "<strong>All attributes.</strong> Position, population and unemployment, one line per wilaya.", sort: false, animate: animateParallel },
+      table: { question: "<strong>Exact values.</strong> The data behind every view.", sort: false, animate: null },
+      compare: { question: "<strong>Head to head.</strong> Drag two wilayas into A and B (from the chips or straight from the map), or Shift + click them anywhere.", sort: false, animate: () => updateCompare() }
+    };
+
+    function showView(name) {
+      currentView = name;
+      document.querySelectorAll(".chart-tab").forEach(tab => {
+        tab.setAttribute("aria-selected", tab.dataset.view === name ? "true" : "false");
+      });
+      document.querySelectorAll(".chart-view").forEach(panel => {
+        panel.hidden = panel.dataset.view !== name;
+      });
+      document.getElementById("chartQuestion").innerHTML = VIEW_INFO[name].question;
+      document.getElementById("sortControl").style.display = VIEW_INFO[name].sort ? "" : "none";
+      document.getElementById("bubbleModes").style.display = VIEW_INFO[name].bubbles ? "" : "none";
+      if (!VIEW_INFO[name].bubbles) bubbleSimulation.stop();
+      if (VIEW_INFO[name].animate) VIEW_INFO[name].animate();
+      hideTooltip();
+    }
+
+    document.querySelectorAll(".chart-tab").forEach(tab => {
+      tab.addEventListener("click", () => showView(tab.dataset.view));
+    });
+
+    function updateChart() {
+      const t = d3.transition().duration(650).ease(d3.easeCubicInOut);
+      updateBarChart(t);
+      updateDeviation(t);
+      updateSelection({ duration: 650 });
+    }
+
+    metricSelect.addEventListener("change", function (event) {
+      currentMetric = event.target.value;
+      updateChart();
+    });
+
+    document.getElementById("sortBars").addEventListener("change", function (event) {
+      sortBars = event.target.checked;
+      updateChart();
+    });
+
+    const fisheye = {
+      k: () => lens.magnification - 1,
+      forward(x, y) {
+        const f = lens.focus;
+        const vx = x - f[0];
+        const vy = y - f[1];
+        const d = Math.hypot(vx, vy);
+        const R = lens.radius;
+        if (d >= R) return { x, y, m: 1, inside: false };
+        const k = this.k();
+        const t = d / R;
+        const g = ((k + 1) * t) / (k * t + 1);
+        const m = d < 1e-9 ? k + 1 : g / t;
+        return { x: f[0] + vx * m, y: f[1] + vy * m, m, inside: true };
+      },
+      inverse(x, y) {
+        const f = lens.focus;
+        const vx = x - f[0];
+        const vy = y - f[1];
+        const D = Math.hypot(vx, vy);
+        const R = lens.radius;
+        if (D >= R || D < 1e-9) return { x, y };
+        const k = this.k();
+        const s = D / R;
+        const t = s / (k + 1 - k * s);
+        return { x: f[0] + (vx / D) * t * R, y: f[1] + (vy / D) * t * R };
+      }
+    };
+
+    function lensIsActive() {
+      return lens.enabled && lens.focus !== null && !lens.dragging && view.ready;
+    }
+
+    const lensCanvas = document.getElementById("lensCanvas");
+    const gl = lensCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+
+    const VERTEX_SHADER = `
+      attribute vec2 aPosition;
+      uniform vec2 uCanvas;
+      varying vec2 vPixel;
+      void main() {
+        vPixel = vec2((aPosition.x * 0.5 + 0.5) * uCanvas.x, (0.5 - aPosition.y * 0.5) * uCanvas.y);
+        gl_Position = vec4(aPosition, 0.0, 1.0);
+      }`;
+
+    const FRAGMENT_SHADER = `
+      precision highp float;
+      uniform sampler2D uSource;
+      uniform vec2 uFocus;
+      uniform float uRadius;
+      uniform float uK;
+      uniform float uSourceScale;
+      uniform vec2 uSourceFocus;
+      uniform vec2 uSourceSize;
+      varying vec2 vPixel;
+
+      void main() {
+        vec2 v = vPixel - uFocus;
+        float D = length(v);
+        float R = uRadius;
+
+        if (D > R) {
+          float shadow = 0.22 * (1.0 - smoothstep(R, R + 14.0, D));
+          gl_FragColor = vec4(0.0, 0.0, 0.0, shadow);
+          return;
+        }
+
+        float s = D / R;
+        float t = s / (uK + 1.0 - uK * s);
+        vec2 direction = D > 0.0 ? v / D : vec2(0.0);
+        vec2 trueOffset = direction * t * R;
+
+        vec2 uv = (uSourceFocus + trueOffset * uSourceScale) / uSourceSize;
+        vec3 colour = texture2D(uSource, uv).rgb;
+
+        float rim = smoothstep(R - 3.0, R - 0.5, D);
+        colour = mix(colour, vec3(0.043, 0.431, 0.475), rim);
+        float inner = smoothstep(R - 10.0, R - 3.0, D) * (1.0 - rim);
+        colour = mix(colour, vec3(1.0), 0.18 * inner);
+
+        gl_FragColor = vec4(colour, 1.0);
+      }`;
+
+    function compileProgram() {
+      if (!gl) return null;
+      const compile = (type, source) => {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+        return shader;
+      };
+      const program = gl.createProgram();
+      gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX_SHADER));
+      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+      gl.useProgram(program);
+
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const position = gl.getAttribLocation(program, "aPosition");
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+      const uniforms = {};
+      ["uCanvas", "uSource", "uFocus", "uRadius", "uK", "uSourceScale", "uSourceFocus", "uSourceSize"]
+        .forEach(name => { uniforms[name] = gl.getUniformLocation(program, name); });
+      return { program, texture, uniforms };
+    }
+
+    let lensGL = null;
+    try {
+      lensGL = compileProgram();
+    } catch (error) {
+      console.warn("Fisheye lens disabled (WebGL):", error);
+    }
+
+    const sourceFactor = () => Math.min(lens.magnification, 3);
+
+    function syncLensSource() {
+      if (!lensView.ready) return;
+      const size = Math.ceil(2 * lens.radius * sourceFactor() + 32);
+      const container = document.getElementById("lensSource");
+      if (container.style.width !== `${size}px`) {
+        container.style.width = `${size}px`;
+        container.style.height = `${size}px`;
+      }
+      const centre = view.toMap({ x: lens.focus[0], y: lens.focus[1] });
+      if (centre) lensView.center = centre;
+      const targetScale = view.scale / sourceFactor();
+      if (Math.abs(lensView.scale - targetScale) > targetScale * 1e-6) lensView.scale = targetScale;
+    }
+
+    function drawLens() {
+      const sourceCanvas = document.querySelector("#lensSource canvas");
+      if (!lensGL || !sourceCanvas || !sourceCanvas.width || !lensView.ready) return false;
+
+      const ratio = window.devicePixelRatio || 1;
+      const width = mapWrap.clientWidth;
+      const height = mapWrap.clientHeight;
+      if (lensCanvas.width !== Math.round(width * ratio) || lensCanvas.height !== Math.round(height * ratio)) {
+        lensCanvas.width = Math.round(width * ratio);
+        lensCanvas.height = Math.round(height * ratio);
+      }
+
+      const centre = view.toMap({ x: lens.focus[0], y: lens.focus[1] });
+      const sourceFocus = centre ? lensView.toScreen(centre) : null;
+      if (!sourceFocus) return false;
+
+      gl.viewport(0, 0, lensCanvas.width, lensCanvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindTexture(gl.TEXTURE_2D, lensGL.texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceCanvas);
+
+      const u = lensGL.uniforms;
+      gl.uniform2f(u.uCanvas, width, height);
+      gl.uniform1i(u.uSource, 0);
+      gl.uniform2f(u.uFocus, lens.focus[0], lens.focus[1]);
+      gl.uniform1f(u.uRadius, lens.radius);
+      gl.uniform1f(u.uK, lens.magnification - 1);
+      gl.uniform1f(u.uSourceScale, view.resolution / lensView.resolution);
+      gl.uniform2f(u.uSourceFocus, sourceFocus.x, sourceFocus.y);
+      gl.uniform2f(u.uSourceSize, lensView.width, lensView.height);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      return true;
+    }
+
+    const MINI = {
+      width: 26,
+      height: 50,
+      gap: 9,
+      barWidth: 9,
+      barMax: 28,
+      baseline: 19,
+      labelScale: 1.45,
+      selectedScale: 1.55,
+      lensGain: 0.5
+    };
+
+    const overlay = d3.select("#mapOverlay");
+    const leaderLayer = overlay.append("g").attr("class", "leaders");
+    const miniLayer = overlay.append("g").attr("class", "mini-layer");
+
+    const measureContext = document.createElement("canvas").getContext("2d");
+    measureContext.font = `750 8px ${getComputedStyle(document.body).fontFamily}`;
+
+    const nodes = data.map(d => ({
+      d,
+      point: new Point({ longitude: d.longitude, latitude: d.latitude }),
+      nameWidth: measureContext.measureText(d.wilaya).width + 6,
+      px: 0, py: 0,
+      mx: 0, my: 0,
+      qx: 0, qy: 0,
+      m: 1, s: 1,
+      inLens: false,
+      onScreen: false,
+      labelled: false
+    }));
+
+    const miniCharts = miniLayer.selectAll("g.mini-chart")
+      .data(nodes, n => n.d.wilaya)
+      .join("g")
+      .attr("class", "mini-chart")
+      .attr("data-wilaya", n => n.d.wilaya)
+      .style("display", "none");
+
+    const baseY = -MINI.baseline;
+    const popHeight = d => (d.population / maxPopulation) * MINI.barMax;
+    const unempHeight = d => (d.unemployment / maxUnemployment) * MINI.barMax;
+
+    miniCharts.append("line").attr("class", "stem")
+      .attr("x1", 0).attr("x2", 0).attr("y1", -MINI.gap).attr("y2", -3);
+    miniCharts.append("rect").attr("class", "card")
+      .attr("x", -MINI.width / 2).attr("y", -(MINI.gap + MINI.height))
+      .attr("width", MINI.width).attr("height", MINI.height).attr("rx", 4);
+    miniCharts.append("rect").attr("class", "mbar mbar-population")
+      .attr("x", -11).attr("width", MINI.barWidth)
+      .attr("y", n => baseY - popHeight(n.d)).attr("height", n => popHeight(n.d))
+      .attr("fill", n => color(n.d.wilaya)).attr("stroke", n => color(n.d.wilaya));
+    miniCharts.append("rect").attr("class", "mbar mbar-unemployment")
+      .attr("x", 2).attr("width", MINI.barWidth)
+      .attr("y", n => baseY - unempHeight(n.d)).attr("height", n => unempHeight(n.d))
+      .attr("fill", n => color(n.d.wilaya)).attr("stroke", n => color(n.d.wilaya));
+    miniCharts.append("line").attr("class", "mbase")
+      .attr("x1", -12).attr("x2", 12).attr("y1", baseY).attr("y2", baseY);
+    miniCharts.append("text").attr("class", "mletter").attr("x", -6.5).attr("y", -12).text("P");
+    miniCharts.append("text").attr("class", "mletter").attr("x", 6.5).attr("y", -12).text("U");
+    miniCharts.append("text").attr("class", "mvalue")
+      .attr("x", -6.5).attr("y", n => baseY - popHeight(n.d) - 2)
+      .text(n => d3.format(".2f")(n.d.population));
+    miniCharts.append("text").attr("class", "mvalue")
+      .attr("x", 6.5).attr("y", n => baseY - unempHeight(n.d) - 2)
+      .text(n => d3.format(".1f")(n.d.unemployment));
+    miniCharts.append("text").attr("class", "mname")
+      .attr("y", -(MINI.gap + MINI.height) - 4)
+      .text(n => n.d.wilaya);
+
+    const compareBadges = miniCharts.append("g")
+      .attr("class", "compare-badge")
+      .attr("transform", `translate(${MINI.width / 2 - 1},${-(MINI.gap + MINI.height) + 1})`)
+      .style("display", "none");
+    compareBadges.append("circle").attr("r", 7);
+    compareBadges.append("text").attr("text-anchor", "middle").attr("dy", "0.35em");
+
+    let suppressChartClick = false;
+
+    miniCharts
+      .on("pointerenter", (event, n) => {
+        lens.frozen = true;
+        showTooltip(event, n.d);
+      })
+      .on("pointermove", (event, n) => {
+        if (!chartDrag || !chartDrag.ghost) showTooltip(event, n.d);
+      })
+      .on("pointerleave", () => {
+        lens.frozen = false;
+        lens.focus = lens.pointer;
+        hideTooltip();
+        scheduleRender();
+      })
+      .on("pointerdown", (event, n) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+        chartDrag = { name: n.d.wilaya, x: event.clientX, y: event.clientY, ghost: null };
+      })
+      .on("click", (event, n) => {
+        if (suppressChartClick) return;
+        if (event.shiftKey) addToCompare(n.d.wilaya);
+        else chooseFromChart(n.d.wilaya);
+      });
+
+    let chartDrag = null;
+    const slotAt = event => {
+      const element = document.elementFromPoint(event.clientX, event.clientY);
+      return element ? element.closest("#compareView .slot") : null;
+    };
+
+    document.addEventListener("pointermove", event => {
+      if (!chartDrag) return;
+      if (!chartDrag.ghost) {
+        if (Math.hypot(event.clientX - chartDrag.x, event.clientY - chartDrag.y) < 8) return;
+        chartDrag.ghost = document.body.appendChild(document.createElement("div"));
+        chartDrag.ghost.className = "drag-ghost";
+        chartDrag.ghost.innerHTML =
+          `<span class="swatch" style="background:${color(chartDrag.name)}"></span> ${chartDrag.name}`;
+        hideTooltip();
+        if (currentView !== "compare") showView("compare");
+      }
+      chartDrag.ghost.style.left = `${event.clientX}px`;
+      chartDrag.ghost.style.top = `${event.clientY}px`;
+      const over = slotAt(event);
+      slots.classed("is-over", function () { return this === over; });
+    });
+
+    document.addEventListener("pointerup", event => {
+      if (!chartDrag) return;
+      if (chartDrag.ghost) {
+        const over = slotAt(event);
+        if (over) setCompareSlot(+over.dataset.slot, chartDrag.name);
+        chartDrag.ghost.remove();
+        slots.classed("is-over", false);
+        suppressChartClick = true;
+        setTimeout(() => { suppressChartClick = false; }, 0);
+      }
+      chartDrag = null;
+    });
+
+    function chartBox(n) {
+      const halfWidth = (n.labelled ? Math.max(MINI.width, n.nameWidth) : MINI.width) / 2 * n.s;
+      const top = (MINI.gap + MINI.height + (n.labelled ? 13 : 0)) * n.s;
+      return { x0: n.qx - halfWidth, x1: n.qx + halfWidth, y0: n.qy - top, y1: n.qy - 3 * n.s };
+    }
+
+    function separateCharts(list) {
+      const PAD = 3;
+      for (let iteration = 0; iteration < 120; iteration++) {
+        let moved = false;
+        for (let i = 0; i < list.length; i++) {
+          for (let j = i + 1; j < list.length; j++) {
+            const a = list[i];
+            const b = list[j];
+            const wa = a.inLens ? 1 : 0;
+            const wb = b.inLens ? 1 : 0;
+            if (!wa && !wb) continue;
+            const A = chartBox(a);
+            const B = chartBox(b);
+            const ox = Math.min(A.x1, B.x1) - Math.max(A.x0, B.x0) + PAD;
+            const oy = Math.min(A.y1, B.y1) - Math.max(A.y0, B.y0) + PAD;
+            if (ox <= 0 || oy <= 0) continue;
+            moved = true;
+            const fa = wa / (wa + wb);
+            const fb = wb / (wa + wb);
+            if (ox < oy) {
+              const dir = b.qx >= a.qx ? 1 : -1;
+              a.qx -= dir * ox * fa;
+              b.qx += dir * ox * fb;
+            } else {
+              const dir = b.qy >= a.qy ? 1 : -1;
+              a.qy -= dir * oy * fa;
+              b.qy += dir * oy * fb;
+            }
+          }
+        }
+        if (!moved) break;
+      }
+    }
+
+    function layoutMiniCharts(active) {
+      const width = mapWrap.clientWidth;
+      const height = mapWrap.clientHeight;
+
+      for (const n of nodes) {
+        const screen = view.ready ? view.toScreen(n.point) : null;
+        n.onScreen = !!screen &&
+          screen.x > -80 && screen.x < width + 80 && screen.y > -40 && screen.y < height + 120;
+        if (!screen) continue;
+
+        n.px = screen.x;
+        n.py = screen.y;
+        const f = active ? fisheye.forward(n.px, n.py) : { x: n.px, y: n.py, m: 1, inside: false };
+        n.mx = n.qx = f.x;
+        n.my = n.qy = f.y;
+        n.m = f.m;
+        n.inLens = f.inside;
+        n.s = 1 + (f.m - 1) * MINI.lensGain;
+        if (n.d.wilaya === selectedWilaya) n.s = Math.max(n.s, MINI.selectedScale);
+        n.labelled = n.s >= MINI.labelScale;
+      }
+
+      if (active) separateCharts(nodes.filter(n => n.onScreen));
+    }
+
+    function renderMap() {
+      const active = lensIsActive();
+
+      if (active) syncLensSource();
+      const lensDrawn = active && drawLens();
+      lensCanvas.style.visibility = lensDrawn ? "visible" : "hidden";
+
+      layoutMiniCharts(lensDrawn);
+
+      const visible = n => showMiniCharts && n.onScreen;
+
+      miniCharts
+        .style("display", n => (visible(n) ? null : "none"))
+        .attr("transform", n => `translate(${n.qx},${n.qy}) scale(${n.s})`)
+        .classed("labelled", n => n.labelled);
+
+      miniCharts.sort((a, b) =>
+        ((a.d.wilaya === selectedWilaya) - (b.d.wilaya === selectedWilaya)) ||
+        (a.s - b.s) ||
+        (a.py - b.py));
+
+      const moved = nodes.filter(n => visible(n) && Math.hypot(n.qx - n.mx, n.qy - n.my) > 2);
+      leaderLayer.selectAll("line.leader")
+        .data(moved, n => n.d.wilaya)
+        .join("line")
+        .attr("class", "leader")
+        .attr("x1", n => n.mx).attr("y1", n => n.my)
+        .attr("x2", n => n.qx).attr("y2", n => n.qy);
+      leaderLayer.selectAll("circle.leader-dot")
+        .data(moved, n => n.d.wilaya)
+        .join("circle")
+        .attr("class", "leader-dot")
+        .attr("r", 2.5)
+        .attr("cx", n => n.mx).attr("cy", n => n.my);
+
+      if (active) scheduleRender();
+    }
+
+    let frameRequested = false;
+    function scheduleRender() {
+      if (frameRequested) return;
+      frameRequested = true;
+      requestAnimationFrame(() => {
+        frameRequested = false;
+        renderMap();
+      });
+    }
+
+    mapWrap.addEventListener("pointermove", event => {
+      const box = mapWrap.getBoundingClientRect();
+      lens.pointer = [event.clientX - box.left, event.clientY - box.top];
+      lens.dragging = event.buttons !== 0;
+      if (!lens.frozen) lens.focus = lens.pointer;
+      scheduleRender();
+    }, { capture: true });
+
+    mapWrap.addEventListener("pointerleave", () => {
+      lens.pointer = null;
+      lens.focus = null;
+      lens.frozen = false;
+      lens.dragging = false;
+      scheduleRender();
+    });
+
+    const toggleCharts = document.getElementById("toggleCharts");
+    const toggleFisheye = document.getElementById("toggleFisheye");
+
+    function syncLensControls() {
+      ["radiusControl", "magnificationControl"].forEach(id => {
+        document.getElementById(id).classList.toggle("is-disabled", !lens.enabled);
+        document.getElementById(id).querySelector("input").disabled = !lens.enabled;
+      });
+    }
+
+    toggleCharts.addEventListener("change", event => {
+      showMiniCharts = event.target.checked;
+      document.getElementById("mapLegend").style.display = showMiniCharts ? null : "none";
+      scheduleRender();
+    });
+
+    toggleFisheye.addEventListener("change", event => {
+      lens.enabled = event.target.checked && lensGL !== null;
+      syncLensControls();
+      scheduleRender();
+    });
+
+    document.getElementById("lensRadius").addEventListener("input", event => {
+      lens.radius = +event.target.value;
+      document.getElementById("lensRadiusOut").textContent = `${lens.radius} px`;
+      scheduleRender();
+    });
+
+    document.getElementById("lensMagnification").addEventListener("input", event => {
+      lens.magnification = +event.target.value;
+      document.getElementById("lensMagnificationOut").textContent = `×${d3.format(".1f")(lens.magnification)}`;
+      scheduleRender();
+    });
+
+    function selectWilaya(wilayaName) {
+      selectedWilaya = wilayaName;
+      updateSelection();
+    }
+
+    async function zoomToWilaya(wilayaName, zoom = 7) {
+      const d = byName.get(wilayaName);
+      if (!d) return;
+      try {
+        await view.goTo(
+          { center: [d.longitude, d.latitude], zoom },
+          { duration: 1000, easing: "ease-in-out" }
+        );
+      } catch (error) {
+        if (!error || error.name !== "AbortError") console.warn(error);
+      }
+    }
+
+    function chooseFromChart(wilayaName) {
+      stopTour();
+      if (selectedWilaya === wilayaName) {
+        selectWilaya(null);
+        return;
+      }
+      selectWilaya(wilayaName);
+      zoomToWilaya(wilayaName);
+    }
+
+    function rankBy(key, wilayaName) {
+      return d3.sort(data, (a, b) => d3.descending(a[key], b[key])).findIndex(d => d.wilaya === wilayaName) + 1;
+    }
+
+    function updateSelection({ duration = 300 } = {}) {
+      const selected = selectedWilaya ? byName.get(selectedWilaya) : null;
+      const isSelected = name => name === selectedWilaya;
+      const isDimmed = name => selected !== null && name !== selectedWilaya;
+
+      data.forEach(function (d) {
+        const state = !selected ? "normal" : isSelected(d.wilaya) ? "selected" : "dimmed";
+        graphicByWilaya.get(d.wilaya).symbol = createMarkerSymbol(d, state);
+        lensGraphicByWilaya.get(d.wilaya).symbol = createMarkerSymbol(d, state);
+      });
+      if (selected) {
+        graphicsLayer.graphics.reorder(graphicByWilaya.get(selected.wilaya), graphicsLayer.graphics.length - 1);
+        lensGraphicsLayer.graphics.reorder(lensGraphicByWilaya.get(selected.wilaya), lensGraphicsLayer.graphics.length - 1);
+      }
+
+      d3.selectAll("[data-wilaya]")
+        .classed("is-selected", function () { return isSelected(this.dataset.wilaya); })
+        .classed("is-dimmed", function () { return isDimmed(this.dataset.wilaya); });
+      d3.selectAll(".mark").attr("aria-pressed", function () {
+        const g = this.closest("[data-wilaya]");
+        return g ? isSelected(g.dataset.wilaya) : false;
+      });
+
+      sliceGroups
+        .transition()
+        .duration(350)
+        .ease(d3.easeBackOut)
+        .attr("transform", d => (isSelected(d.data.wilaya) ? explodeTransform(d) : "translate(0,0)"));
+      sliceGroups.filter(d => isSelected(d.data.wilaya)).raise();
+
+      bars.filter(d => isSelected(d.wilaya)).raise();
+      xAxisGroup.selectAll(".tick").classed("is-selected", name => isSelected(name));
+      if (selected) {
+        valueLabel
+          .text(METRICS[currentMetric].format(getMetricValue(selected)))
+          .transition()
+          .duration(duration)
+          .attr("x", xScale(selected.wilaya) + xScale.bandwidth() / 2)
+          .attr("y", yScale(getMetricValue(selected)) - 9)
+          .style("opacity", 1);
+      } else {
+        valueLabel.transition().duration(200).style("opacity", 0);
+      }
+      bubbleGroups.filter(n => isSelected(n.d.wilaya)).raise();
+      parallel.g.selectAll("g.pc").filter(d => isSelected(d.wilaya)).raise();
+
+      miniCharts.select(".mbar-population").classed("is-active", currentMetric === "population");
+      miniCharts.select(".mbar-unemployment").classed("is-active", currentMetric === "unemployment");
+
+      if (selected) {
+        const name = selected.wilaya;
+        const meanU = d3.mean(data, d => d.unemployment);
+        selectionInfo.style.borderLeftColor = color(name);
+        selectionInfo.innerHTML =
+          `<span class="swatch" style="background:${color(name)}"></span>` +
+          `<strong>${name}</strong>` +
+          `<span>${METRICS.population.format(selected.population)} inhabitants · ` +
+          `${formatShare(selected.population / totalPopulation)} of the total · rank ${rankBy("population", name)}/${data.length}</span>` +
+          `<span>${METRICS.unemployment.format(selected.unemployment)} unemployment · ` +
+          `${METRICS.unemployment.formatGap(selected.unemployment - meanU)} vs mean · rank ${rankBy("unemployment", name)}/${data.length}</span>` +
+          `<button type="button" class="mini-button" data-compare="${name}">⇄ Compare</button>` +
+          `<span class="hint">Click again or Esc to clear · <kbd>←</kbd> <kbd>→</kbd> next wilaya</span>`;
+      } else {
+        selectionInfo.style.borderLeftColor = "";
+        selectionInfo.innerHTML =
+          "Selected wilaya: <strong>none</strong>" +
+          `<span class="hint">Click anything that shows a wilaya · <kbd>←</kbd> <kbd>→</kbd> west / east · <kbd>F</kbd> lens</span>`;
+      }
+
+      scheduleRender();
+    }
+
+    function truePoint(x, y) {
+      return lensIsActive() && lensCanvas.style.visibility === "visible" ? fisheye.inverse(x, y) : { x, y };
+    }
+
+    view.on("click", async function (event) {
+      stopTour();
+      const p = truePoint(event.x, event.y);
+      const hit = await view.hitTest({ x: p.x, y: p.y }, { include: [graphicsLayer] });
+
+      const result = hit.results.find(function (item) {
+        return item.graphic && item.graphic.layer === graphicsLayer;
+      });
+
+      if (result) {
+        const wilayaName = result.graphic.attributes.wilaya;
+        if (event.native && event.native.shiftKey) addToCompare(wilayaName);
+        else selectWilaya(wilayaName);
+      } else {
+        selectWilaya(null);
+      }
+    });
+
+    let hoverTestRunning = false;
+    view.on("pointer-move", async function (event) {
+      if (hoverTestRunning) return;
+      hoverTestRunning = true;
+      try {
+        const p = truePoint(event.x, event.y);
+        const hit = await view.hitTest({ x: p.x, y: p.y }, { include: [graphicsLayer] });
+        const overMarker = hit.results.some(item => item.graphic && item.graphic.layer === graphicsLayer);
+        document.getElementById("viewDiv").style.cursor = overMarker ? "pointer" : "";
+      } catch (error) {
+      } finally {
+        hoverTestRunning = false;
+      }
+    });
+
+    function resetView() {
+      selectWilaya(null);
+      view.goTo({ center: INITIAL_VIEW.center, zoom: INITIAL_VIEW.zoom }, { duration: 900 }).catch(() => {});
+    }
+
+    document.getElementById("resetButton").addEventListener("click", () => {
+      stopTour();
+      resetView();
+    });
+
+    const WEST_TO_EAST = d3.sort(data, d => d.longitude).map(d => d.wilaya);
+    const tourButton = document.getElementById("tourButton");
+    let tourTimer = null;
+
+    function stopTour() {
+      if (tourTimer === null) return;
+      clearTimeout(tourTimer);
+      tourTimer = null;
+      tourButton.textContent = "▶ Tour";
+      tourButton.setAttribute("aria-pressed", "false");
+    }
+
+    function startTour() {
+      let index = 0;
+      tourButton.textContent = "■ Stop tour";
+      tourButton.setAttribute("aria-pressed", "true");
+      const step = () => {
+        if (index >= WEST_TO_EAST.length) {
+          stopTour();
+          resetView();
+          return;
+        }
+        const name = WEST_TO_EAST[index++];
+        selectWilaya(name);
+        zoomToWilaya(name, 8);
+        tourTimer = setTimeout(step, 3400);
+      };
+      tourTimer = 0;
+      step();
+    }
+
+    tourButton.addEventListener("click", () => (tourTimer === null ? startTour() : stopTour()));
+
+    const searchInput = document.getElementById("searchInput");
+    d3.select("#wilayaList").selectAll("option")
+      .data(d3.sort(data.map(d => d.wilaya)))
+      .join("option")
+      .attr("value", d => d);
+
+    function searchWilaya() {
+      const text = searchInput.value.trim().toLowerCase();
+      if (!text) return;
+      const match = data.find(d => d.wilaya.toLowerCase() === text) ||
+        data.find(d => d.wilaya.toLowerCase().startsWith(text));
+      if (!match) {
+        searchInput.setCustomValidity("Unknown wilaya");
+        searchInput.reportValidity();
+        return;
+      }
+      searchInput.setCustomValidity("");
+      stopTour();
+      selectWilaya(match.wilaya);
+      zoomToWilaya(match.wilaya);
+      searchInput.value = "";
+      searchInput.blur();
+    }
+
+    searchInput.addEventListener("change", searchWilaya);
+    searchInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") searchWilaya();
+    });
+    searchInput.addEventListener("input", () => searchInput.setCustomValidity(""));
+
+    document.addEventListener("keydown", event => {
+      if (event.target.closest("select, textarea, input[type=search], input[type=text]")) return;
+      const onSlider = !!event.target.closest("input[type=range]");
+      if (event.key === "Escape") {
+        stopTour();
+        selectWilaya(null);
+      } else if ((event.key === "f" || event.key === "F") && !event.ctrlKey && !event.metaKey) {
+        toggleFisheye.checked = !toggleFisheye.checked;
+        toggleFisheye.dispatchEvent(new Event("change"));
+      } else if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && !onSlider) {
+        event.preventDefault();
+        stopTour();
+        const n = WEST_TO_EAST.length;
+        const i = WEST_TO_EAST.indexOf(selectedWilaya);
+        const next = event.key === "ArrowRight"
+          ? (i + 1) % n
+          : (i <= 0 ? n - 1 : i - 1);
+        selectWilaya(WEST_TO_EAST[next]);
+        zoomToWilaya(WEST_TO_EAST[next]);
+      }
+    });
+
+    if (!lensGL) {
+      toggleFisheye.checked = false;
+      toggleFisheye.disabled = true;
+      lens.enabled = false;
+    }
+    syncLensControls();
+    updateChart();
+    updateCompare({ fly: false });
+    showView("bar");
+
+    selectionInfo.addEventListener("click", event => {
+      const button = event.target.closest("[data-compare]");
+      if (button) addToCompare(button.dataset.compare);
+    });
+
+    view.when(function () {
+      reactiveUtils.watch(() => [view.extent, view.size, view.stationary], scheduleRender, { initial: true });
+
+      console.log("ArcGIS map is ready.");
+      console.log("Number of wilayas loaded:", data.length);
+    }, function (error) {
+      mapMessage.style.display = "grid";
+      mapMessage.textContent = "The ArcGIS map could not be loaded (check the Internet connection). The charts still work.";
+      console.error(error);
+    });
+
+    window.APP = {
+      view, lensView, data, color, nodes, lens, fisheye, MINI,
+      getSelected: () => selectedWilaya,
+      getView: () => currentView,
+      selectWilaya, zoomToWilaya, showView, renderMap, chartBox,
+      bubbles: { nodes: bubbleNodes, target: n => bubbleTarget(n), mode: () => bubbleMode },
+      graphicByWilaya
+    };
+  </script>
+</body>
+</html>

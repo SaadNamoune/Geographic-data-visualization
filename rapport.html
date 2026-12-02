@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapport · TP ArcGIS + D3.js : tableau de bord géographique interactif</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --encre: #0b0b0b; --encre-2: #52514e; --muette: #898781; --trait: #e1e0d9;
+    --accent: #0b6e79; --fond-code: #f1f0ec; --surface-2: #f3f2ee;
+  }
+  @page { size: A4; margin: 15mm 14mm 15mm 14mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f9f9f7; color: var(--encre); font: 10.5pt/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 840px; margin: 0 auto; padding: 32px 28px 60px; background: #fff; }
+  @media print { body { background: #fff; } main { padding: 0; max-width: none; } .ecran { display: none; } }
+  h1 { font-size: 21pt; line-height: 1.15; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 13.5pt; margin: 24px 0 8px; padding-top: 4px; border-top: 1px solid var(--trait); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 14px 0 6px; break-after: avoid; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 8px; padding-left: 20px; }
+  li { margin-bottom: 2px; }
+  code { font: 9pt ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--fond-code); padding: 0 3px; border-radius: 3px; }
+  pre { font: 8.8pt/1.45 ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--fond-code); padding: 8px 10px; border-radius: 6px; overflow-x: auto; break-inside: avoid; margin: 6px 0 10px; }
+  .meta { color: var(--encre-2); margin-bottom: 14px; }
+  .a-completer { background: #fff3c4; padding: 0 4px; border-radius: 3px; }
+  .resume { background: var(--surface-2); border-radius: 8px; padding: 12px 14px; margin: 14px 0 4px; }
+  .resume p:last-child { margin: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.5pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--trait); vertical-align: top; }
+  th { color: var(--encre-2); font-weight: 600; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  figure { margin: 10px 0 14px; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--trait); border-radius: 6px; display: block; }
+  figcaption { font-size: 9pt; color: var(--encre-2); margin-top: 4px; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .note { font-size: 9.5pt; color: var(--encre-2); border-left: 3px solid var(--accent); padding: 2px 10px; margin: 8px 0 10px; }
+  .ok { color: #006300; font-weight: 650; }
+  .pastille { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  .ecran { margin-bottom: 18px; font-size: 10pt; }
+  .ecran a { margin-right: 12px; }
+  .saut { break-before: page; }
+</style>
+</head>
+<body>
+<main>
+
+<p class="ecran"><a href="ArcGIS_D3.html">→ Ouvrir l'application</a><a href="rapport.pdf">Version PDF</a></p>
+
+<h1>TP ArcGIS + D3.js : tableau de bord géographique interactif</h1>
+<p class="meta">Master Infovis 2026 · Extension d'un tableau de bord ArcGIS Maps SDK 5.2 + D3.js v7 (wilayas d'Algérie)<br>
+Réalisé par : <span class="a-completer">[Nom Prénom]</span></p>
+
+<div class="resume">
+  <p><strong>En bref.</strong> Les six tâches sont faites dans un seul fichier, <code>ArcGIS_D3.html</code> (HTML, CSS et JavaScript intégrés, comme demandé).
+  Blida est ajoutée (tâche 1) ; chaque wilaya a une couleur propre, identique dans toutes les vues (tâche 2) ; un camembert (tâche 3) et un diagramme en barres
+  piloté par la liste déroulante (tâche 4) sont synchronisés avec la carte, qui zoome sur la wilaya choisie (tâche 5). Pour la tâche 6, chaque wilaya porte un
+  petit diagramme en barres sur la carte, et une <strong>loupe fisheye déforme la carte elle-même</strong> : sous la loupe, le fond de carte, les marqueurs et les
+  diagrammes sont réellement agrandis, sans perdre le contexte.</p>
+  <p>En plus : un seul encadré de graphiques avec <strong>8 vues au choix</strong> (barres, camembert, bulles animées, treemap, écart à la moyenne, coordonnées parallèles,
+  tableau, comparaison), une <strong>comparaison par glisser-déposer</strong> (on peut glisser un graphique directement depuis la carte), un tour guidé, une recherche
+  et des raccourcis clavier. <span class="ok">46 tests automatiques sur 46 réussis</span> dans un vrai navigateur (Edge).</p>
+</div>
+
+<h2>1. Lancer l'application</h2>
+<ol>
+  <li>En ligne : <a href="https://saadnamoune.github.io/Geographic-data-visualization/">saadnamoune.github.io/Geographic-data-visualization</a>. En local : ouvrir le dossier du projet dans VS Code, clic droit sur <code>ArcGIS_D3.html</code> → <em>Open with Live Server</em>.</li>
+  <li>Une connexion Internet est nécessaire (ArcGIS Maps SDK 5.2, D3 7.9 et le fond de carte viennent de CDN, comme dans le fichier de départ).</li>
+  <li>Raccourcis : <code>Échap</code> efface la sélection, <code>F</code> active ou coupe la loupe, <code>←</code> <code>→</code> passent à la wilaya voisine à l'ouest ou à l'est,
+  <code>Maj</code> + clic ajoute une wilaya à la comparaison.</li>
+</ol>
+
+<figure>
+  <img src="captures/01_tableau_de_bord.png" alt="Vue d'ensemble du tableau de bord">
+  <figcaption>Figure 1. Le tableau de bord : la carte (à gauche) et un encadré de graphiques à huit vues (à droite). Une seule zone de texte affiche la sélection.</figcaption>
+</figure>
+
+<h3>Organisation : pas de redondance</h3>
+<p>La première version empilait plusieurs panneaux qui répétaient la même information (trois messages de sélection, des chiffres clés, des fenêtres pop-up ArcGIS).
+La version rendue n'a plus que deux zones : <strong>la carte</strong> et <strong>un encadré de graphiques</strong> où l'on choisit la vue. Chaque vue répond à une question
+différente (tableau ci-dessous), la sélection est décrite <strong>une seule fois</strong>, et les pop-up ArcGIS sont désactivées (<code>popupEnabled: false</code>) car elles
+doublaient l'info-bulle.</p>
+
+<table>
+  <tr><th>Vue</th><th>Question à laquelle elle répond</th><th>Tâche</th></tr>
+  <tr><td>Barres</td><td>Quelle wilaya a la valeur la plus forte pour l'indicateur choisi ?</td><td>4</td></tr>
+  <tr><td>Camembert</td><td>Comment la population se partage-t-elle entre les wilayas ?</td><td>3</td></tr>
+  <tr><td>Bulles animées</td><td>Quelle taille ont les wilayas, et comment se regroupent-elles (région, niveau de chômage, géographie) ?</td><td>en plus</td></tr>
+  <tr><td>Treemap</td><td>Comment la population se répartit-elle par région, puis par wilaya ?</td><td>en plus</td></tr>
+  <tr><td>Écart à la moyenne</td><td>Quelles wilayas sont au-dessus ou au-dessous de la moyenne ?</td><td>en plus</td></tr>
+  <tr><td>Coordonnées parallèles</td><td>Comment les quatre attributs (longitude, latitude, population, chômage) varient-ils ensemble ?</td><td>en plus</td></tr>
+  <tr><td>Tableau</td><td>Quelles sont les valeurs exactes ?</td><td>accessibilité</td></tr>
+  <tr><td>Comparer</td><td>En quoi deux wilayas diffèrent-elles ?</td><td>en plus</td></tr>
+</table>
+
+<h2>2. Tâche 1 : compléter le jeu de données</h2>
+<pre>{ wilaya: "Blida", longitude: 2.8277, latitude: 36.4700, population: 1.10, unemployment: 10.0 }</pre>
+<ul>
+  <li><strong>Coordonnées</strong> : centre-ville de Blida (wilaya n° 09, à 45 km au sud-ouest d'Alger).</li>
+  <li><strong>Valeurs</strong> : <strong>illustratives</strong>, comme le reste du jeu de données de départ. Ce statut est indiqué dans le code, dans le pied de page et
+  dans le tableau (étiquette « new · task 1 »).</li>
+  <li><strong>Pourquoi Blida ?</strong> Elle est très proche d'Alger : à l'échelle nationale, les deux symboles se chevauchent. C'est précisément le problème que la loupe
+  fisheye de la tâche 6 doit résoudre.</li>
+  <li>Le reste du code dépend uniquement du tableau <code>data</code> : marqueurs, échelles, camembert et vues se mettent à jour seuls si l'on ajoute d'autres wilayas.</li>
+</ul>
+
+<h2>3. Tâche 2 : une couleur distincte par wilaya</h2>
+<pre>const color = d3.scaleOrdinal()
+  .domain(data.map(d => d.wilaya))
+  .range(PALETTE);   // 9 teintes, dans l'ordre des données</pre>
+<p>La palette proposée par l'énoncé (<code>d3.schemeTableau10</code>) a été testée avec un outil de validation des palettes (distance OKLab, simulation de
+protanopie et de deutéranopie selon Machado et al. 2009). Elle échoue sur plusieurs points : un gris qui ressemble à un élément « désactivé » et des teintes trop pâles
+ou trop peu saturées. J'ai donc pris une palette catégorielle testée pour le daltonisme (8 teintes) plus un brun. J'ai ensuite <strong>calculé la meilleure
+attribution</strong> parmi les 9! = 362 880 possibles : celle qui sépare le mieux les wilayas qui se touchent, sur la carte (Alger–Blida, Bejaia–Sétif…) comme dans le
+camembert et les barres.</p>
+<table>
+  <tr><th>Paire voisine</th><th>Où</th><th class="n">ΔE protanopie</th><th class="n">ΔE deutéranopie</th><th class="n">ΔE vision normale</th></tr>
+  <tr><td><span class="pastille" style="background:#008a17"></span>Alger – <span class="pastille" style="background:#ec4647"></span>Blida</td><td>carte</td><td class="n">8,3</td><td class="n">9,8</td><td class="n">34,0</td></tr>
+  <tr><td><span class="pastille" style="background:#6a4ce2"></span>Bejaia – <span class="pastille" style="background:#f2a600"></span>Sétif</td><td>carte</td><td class="n">39,5</td><td class="n">44,5</td><td class="n">43,9</td></tr>
+  <tr><td><span class="pastille" style="background:#00b894"></span>Oran – <span class="pastille" style="background:#f47230"></span>Tlemcen</td><td>carte</td><td class="n">14,5</td><td class="n">12,6</td><td class="n">28,1</td></tr>
+  <tr><td><span class="pastille" style="background:#008a17"></span>Alger – <span class="pastille" style="background:#00b894"></span>Oran</td><td>camembert</td><td class="n">17,9</td><td class="n">16,8</td><td class="n">17,2</td></tr>
+</table>
+<p class="note">Toutes les paires voisines dépassent ΔE 8 (le seuil cible) pour les deux formes de daltonisme. Neuf catégories, c'est au-delà des 8 couleurs qu'un œil
+distingue sûrement : c'est pourquoi le <strong>nom de la wilaya est toujours affiché à côté de sa couleur</strong> (axe, légende, étiquettes, info-bulle).
+La couleur n'est jamais le seul indice.</p>
+<p><strong>Wilaya sélectionnée</strong> : marqueur agrandi (17 px) avec un contour sombre de 3 px et dessiné au premier plan ; dans les graphiques, contour sombre de 2,5 px ;
+les autres wilayas sont estompées. Le test automatique vérifie que la couleur est <strong>identique</strong> sur la carte, les barres, le camembert, les bulles, le treemap,
+l'écart à la moyenne, les coordonnées parallèles et les mini-graphiques.</p>
+
+<h2>4. Tâche 3 : camembert de la population</h2>
+<pre>const pie = d3.pie().value(d => d.population)            // champ vérifié : population
+  .sort((a, b) => d3.descending(a.population, b.population)).padAngle(0.012);
+const arc = d3.arc().innerRadius(0).outerRadius(140);
+sliceGroups.data(pie(data)).join("g")…append("path")
+  .attr("d", arc).attr("fill", d => color(d.data.wilaya))
+  .on("click", (event, d) => chooseFromChart(d.data.wilaya));</pre>
+<p>Les parts sont triées par taille et séparées par un mince espace (<code>padAngle</code>). Le pourcentage est écrit dans les parts assez grandes ; une légende cliquable
+donne le nom, la population et la part de chacune. La part sélectionnée sort du disque (transition <code>easeBackOut</code>). À l'ouverture de la vue, les parts se déploient
+depuis 0° (<code>attrTween</code>). Le test vérifie que chaque angle est proportionnel à la population (écart maximal 0,003, dû au <code>padAngle</code>).</p>
+
+<h2>5. Tâche 4 : diagramme en barres</h2>
+<pre>xScale = d3.scaleBand().domain(order).range([0, innerWidth]).padding(0.24);
+yScale = d3.scaleLinear().domain([0, d3.max(data, getMetricValue) * 1.08]).nice();</pre>
+<ul>
+  <li>La liste déroulante change l'indicateur (population / chômage) : axe, titre et barres sont animés (650 ms). La vue « écart à la moyenne » et les mini-graphiques
+  de la carte suivent aussi l'indicateur.</li>
+  <li>Étiquettes des deux axes (« Wilaya », « Population (millions) » ou « Unemployment rate (%) »), noms inclinés à −35° pour rester lisibles ; un clic sur un nom
+  sélectionne la wilaya.</li>
+  <li>Barres arrondies seulement en haut (côté valeur) ; option « Sort » pour trier par valeur ; la valeur exacte de la barre sélectionnée s'affiche au-dessus.</li>
+</ul>
+<div class="duo">
+  <figure><img src="captures/02_barres_chomage_trie.png" alt="Barres du chômage triées"><figcaption>Figure 2. Chômage, barres triées : Tlemcen en tête, Ghardaia en dernier.</figcaption></figure>
+  <figure><img src="captures/04_vue_pie.png" alt="Camembert"><figcaption>Figure 3. Camembert avec légende ; la part de Blida (sélectionnée) est détachée.</figcaption></figure>
+</div>
+
+<h2 class="saut">6. Tâche 5 : synchronisation des vues</h2>
+<p>Une seule fonction, <code>updateSelection()</code>, met tout à jour. Chaque élément qui représente une wilaya, quelle que soit la vue, porte l'attribut
+<code>data-wilaya</code> : une seule règle surligne l'élément choisi et estompe les autres.</p>
+<pre>function updateSelection() {
+  // A : marqueurs ArcGIS (carte principale ET carte de la loupe) + premier plan
+  // B : part du camembert détachée      C : barre + valeur + nom en gras
+  d3.selectAll("[data-wilaya]")
+    .classed("is-selected", el => nom === selectedWilaya)
+    .classed("is-dimmed",   el => selectedWilaya && nom !== selectedWilaya);
+  // D : un message unique (population, part, rang, chômage, écart à la moyenne)
+}</pre>
+<ul>
+  <li><strong>Depuis un graphique</strong> (barre, part, bulle, case du treemap, ligne, rangée du tableau, mini-graphique de la carte) : sélection + <code>zoomToWilaya()</code>,
+  qui anime la carte (<code>view.goTo</code>, 1 s) vers le centre-ville au zoom 7. Un second clic sur la même wilaya annule la sélection.</li>
+  <li><strong>Depuis la carte</strong> : <code>view.hitTest</code> sur le marqueur ; un clic dans le vide efface la sélection.</li>
+  <li><strong>Clavier</strong> : <code>Entrée</code> ou <code>Espace</code> sur un élément graphique (tous sont focalisables), <code>Échap</code> pour effacer.</li>
+</ul>
+<figure>
+  <img src="captures/03_selection_part_oran.png" alt="Sélection d'Oran depuis le camembert">
+  <figcaption>Figure 4. Clic sur la part « Oran » : la carte zoome sur Oran, son marqueur et son mini-graphique sont mis en avant, le message de sélection donne sa population, sa part, son rang et son écart au chômage moyen.</figcaption>
+</figure>
+
+<h2>7. Tâche 6 : diagrammes en barres dans la carte et loupe fisheye</h2>
+<h3>7.1 Un diagramme en barres par wilaya, sur la carte</h3>
+<p>D3 dessine les diagrammes dans un calque SVG posé au-dessus de la vue ArcGIS. Leur position vient de <code>view.toScreen(point)</code> et est recalculée à chaque
+changement d'étendue (<code>reactiveUtils.watch</code> sur <code>view.extent</code>). Ils suivent donc la carte même pendant les animations : le test mesure un écart de 0,00 px
+en plein vol. Chaque petit graphique montre deux barres : P (population) et U (chômage), chacune rapportée au maximum de son indicateur. La barre de l'indicateur
+choisi dans la liste est pleine, l'autre est claire.</p>
+
+<h3>7.2 Une loupe fisheye qui agrandit la carte elle-même</h3>
+<p>Agrandir seulement les symboles ne suffit pas : il faut voir <em>la carte</em> de plus près (rues, localités) tout en gardant le reste du pays autour. La loupe applique
+la <strong>fonction fisheye de Sarkar et Brown</strong> à chaque pixel de la carte :</p>
+<pre>G(x) = (k + 1) x / (k x + 1)       x = d / R  (distance au foyer / rayon de la loupe)
+G⁻¹(y) = y / (k + 1 − k y)          grossissement k + 1 au centre, G(1) = 1 au bord</pre>
+<ol>
+  <li>Une <strong>seconde vue ArcGIS</strong>, invisible, affiche la zone sous le pointeur 3 fois plus zoomée : c'est une vraie carte de niveau de détail supérieur, pas une image
+  agrandie.</li>
+  <li>Un <strong>shader WebGL</strong> parcourt chaque pixel de la loupe, calcule par <code>G⁻¹</code> le point de la carte qu'il doit montrer, et lit sa couleur dans
+  l'image de la seconde vue. Le centre est grossi (×2 à ×8, réglable), le bord est comprimé, et la loupe se raccorde sans coupure à la carte autour (<code>G(1) = 1</code>).</li>
+  <li>Les <strong>marqueurs</strong> et les <strong>diagrammes en barres</strong> passent par la même fonction <code>G</code> : ils restent exactement sur leur ville
+  agrandie. Les diagrammes grossis sont aussi écartés pour ne pas se chevaucher (relaxation itérative), avec une ligne pointillée vers leur ville.</li>
+  <li>Un <strong>clic dans la loupe</strong> est ramené par <code>G⁻¹</code> à la vraie position avant le <code>hitTest</code> : on peut cliquer sur un marqueur grossi.
+  Quand le pointeur survole un diagramme, la loupe se fige pour qu'il ne s'échappe pas.</li>
+</ol>
+<div class="duo">
+  <figure><img src="captures/05_carte_sans_loupe.png" alt="Carte sans loupe"><figcaption>Figure 5. Sans loupe : au nord, les diagrammes d'Alger, Blida, Bejaia et Sétif se chevauchent.</figcaption></figure>
+  <figure><img src="captures/06_fisheye_alger_blida.png" alt="Loupe sur Alger et Blida"><figcaption>Figure 6. Loupe ×4 : la carte est réellement plus détaillée sous la loupe, et les diagrammes d'Alger et de Blida sont grossis, étiquetés et séparés.</figcaption></figure>
+</div>
+<figure>
+  <img src="captures/07_fisheye_bejaia_setif_x6.png" alt="Loupe ×6 sur Bejaia et Sétif">
+  <figcaption>Figure 7. Loupe ×6 entre Bejaia et Sétif : le bord comprimé raccorde la zone agrandie à la carte autour (focus + contexte).</figcaption>
+</figure>
+<p class="note">Vérifié automatiquement : la seconde vue est bien 3 fois plus zoomée et centrée sous le pointeur (décalage 0 px) ; la fonction est inversible (erreur aller-retour
+3·10⁻¹³ px), monotone (aucun repli) et continue au bord ; aucun chevauchement des diagrammes dans la loupe ; un clic sur le marqueur grossi de Blida sélectionne bien Blida.</p>
+
+<h2 class="saut">8. Vues supplémentaires (même encadré, au choix)</h2>
+<div class="duo">
+  <figure><img src="captures/10_bulles_region.png" alt="Bulles par région"><figcaption>Figure 8. <strong>Bulles animées</strong> (simulation de forces D3, aire = population) regroupées par région. On peut glisser une bulle : les autres lui font place, puis elle revient.</figcaption></figure>
+  <figure><img src="captures/11_bulles_carte_dorling.png" alt="Bulles sur la carte"><figcaption>Figure 9. Mode « On the map » : chaque bulle est attirée vers sa position géographique (projection Mercator) sans chevauchement. C'est un <strong>cartogramme de Dorling</strong>.</figcaption></figure>
+</div>
+<div class="duo">
+  <figure><img src="captures/04_vue_treemap.png" alt="Treemap"><figcaption>Figure 10. <strong>Treemap</strong> : population par région (Centre 48 %, Est, Ouest, Sud), puis par wilaya.</figcaption></figure>
+  <figure><img src="captures/04_vue_deviation.png" alt="Écart à la moyenne"><figcaption>Figure 11. <strong>Écart à la moyenne</strong> de l'indicateur choisi, en barres divergentes triées.</figcaption></figure>
+</div>
+<div class="duo">
+  <figure><img src="captures/04_vue_parallel.png" alt="Coordonnées parallèles"><figcaption>Figure 12. <strong>Coordonnées parallèles</strong> : les 4 attributs à la fois, une ligne par wilaya (Ghardaia sélectionnée).</figcaption></figure>
+  <figure><img src="captures/12_bulles_chomage.png" alt="Bulles par niveau de chômage"><figcaption>Figure 13. Bulles regroupées par niveau de chômage (terciles : faible, moyen, fort).</figcaption></figure>
+</div>
+
+<h2>9. Comparer deux wilayas par glisser-déposer</h2>
+<p>L'onglet <strong>Compare</strong> a deux cases, A et B. On les remplit au choix :</p>
+<ul>
+  <li>en glissant une pastille (glisser-déposer HTML5) ;</li>
+  <li>en glissant <strong>un diagramme directement depuis la carte</strong> : l'onglet s'ouvre tout seul pendant le geste ;</li>
+  <li>par <code>Maj</code> + clic sur n'importe quel élément ;</li>
+  <li>par le bouton « ⇄ Compare » du message de sélection.</li>
+</ul>
+<p>Le résultat comprend :</p>
+<ul>
+  <li>un <strong>graphique papillon</strong> (A à gauche, B à droite, même échelle par ligne, valeur la plus forte en gras) ;</li>
+  <li>trois phrases calculées : rapport de population, écart de chômage en points, distance à vol d'oiseau en km (<code>d3.geoDistance</code>) ;</li>
+  <li>sur la carte, une <strong>ligne pointillée entre les deux villes</strong> avec la distance, des pastilles A et B sur leurs diagrammes, et un cadrage automatique sur la paire.</li>
+</ul>
+<p>Avec une seule wilaya, elle est comparée à la moyenne des neuf.</p>
+<figure>
+  <img src="captures/14_glisser_depuis_la_carte.png" alt="Glisser un diagramme depuis la carte">
+  <figcaption>Figure 14. Glisser le diagramme de Constantine depuis la carte jusqu'à la case B.</figcaption>
+</figure>
+<figure>
+  <img src="captures/15_comparaison.png" alt="Comparaison Oran - Constantine">
+  <figcaption>Figure 15. Oran contre Constantine : graphique papillon, phrases de synthèse (1,7× la population, 0,5 pt de chômage en moins, 657 km), ligne et distance sur la carte.</figcaption>
+</figure>
+
+<h3>Autres aides</h3>
+<ul>
+  <li><strong>▶ Tour</strong> : la carte survole les wilayas d'ouest en est (3,4 s chacune) et toutes les vues suivent. Pratique pour présenter ; un clic ou Échap l'arrête.</li>
+  <li><strong>Recherche</strong> : taper le début d'un nom (« anna ») puis Entrée sélectionne la wilaya et y zoome.</li>
+  <li><strong>Flèches ← →</strong> : wilaya voisine à l'ouest ou à l'est.</li>
+</ul>
+
+<h2>10. Tests automatiques</h2>
+<p><code>tools/tests_captures.js</code> ouvre l'application dans Edge (playwright-core), joue les interactions comme un utilisateur (clics, liste, onglets, glisser-déposer,
+loupe, clavier), vérifie le résultat et produit les captures de ce rapport. Résultat : <span class="ok">46 / 46 tests réussis</span>, aucune erreur JavaScript
+(détail dans <code>captures/resultats_tests.json</code>).</p>
+<table>
+  <tr><th>Domaine</th><th class="n">Tests</th><th>Exemples</th></tr>
+  <tr><td>Tâches 1 à 4</td><td class="n">11</td><td>9 wilayas et 9 marqueurs ; mêmes couleurs dans 8 représentations ; angles du camembert ; barres mises à jour et triées</td></tr>
+  <tr><td>Tâche 5</td><td class="n">11</td><td>sélection depuis chacune des vues, le marqueur et le tableau → surlignage partout + zoom ; Échap</td></tr>
+  <tr><td>Tâche 6</td><td class="n">12</td><td>suivi pendant l'animation ; pixels de la loupe ; vue ×3 centrée ; fonction inversible et monotone ; pas de chevauchement ; clic dans la loupe</td></tr>
+  <tr><td>Vues, bulles, comparaison, aides</td><td class="n">12</td><td>bulles qui bougent et se regroupent sans chevauchement ; glisser depuis la carte ; tour, recherche, flèches ; aucune erreur console</td></tr>
+</table>
+
+<h2>11. Limites</h2>
+<ul>
+  <li>Les données restent <strong>illustratives</strong> (comme celles de départ) : les conclusions des graphiques ne décrivent pas l'Algérie réelle.
+  L'« indice » population × taux n'est pas un nombre de chômeurs, car le taux porte sur la population active.</li>
+  <li>La loupe exige WebGL et garde lisible l'image des cartes WebGL (<code>preserveDrawingBuffer</code>), ce qui coûte un peu de performance. Sans WebGL, l'interrupteur
+  se désactive et le reste fonctionne.</li>
+  <li>ArcGIS affiche dans la console un <em>avertissement</em> (pas une erreur) sur l'usage des modules depuis son CDN. C'est le mode de chargement imposé par le fichier
+  de départ.</li>
+  <li>Les régions (Ouest, Centre, Est, Sud) sont un regroupement simple défini pour l'exercice, pas un découpage administratif.</li>
+</ul>
+
+</main>
+</body>
+</html>
